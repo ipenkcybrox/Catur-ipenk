@@ -209,8 +209,8 @@
       // efek muncul saat bidak mendarat
       setTimeout(() => {
         tekan();
-        if (langkah.captured) getarkan(1000);
-        else if (game.inCheck()) getarkan(500);
+        if (langkah.captured) getarkan(250);
+        else if (game.inCheck()) getarkan(250);
       }, pakaiAnimasi ? 200 : 0);
 
       if (langkah.captured) {
