@@ -29,6 +29,7 @@
     .gelap { background: #b58863; color: #f0d9b5; }
     .terang.jejak { background: #f7ec74; }
     .gelap.jejak { background: #dac34b; }
+    .kotak.pilih { background: #f7ec74; }
     .angka, .huruf {
       position: absolute;
       z-index: 1;
@@ -37,7 +38,6 @@
     }
     .angka { top: 2px; left: 3px; }
     .huruf { bottom: 2px; right: 3px; }
-    .pilih { box-shadow: inset 0 0 0 4px #2e86de; }
     .skak { box-shadow: inset 0 0 0 4px #e00000; }
     .sasaran { outline: 3px solid white; outline-offset: -3px; }
     .tujuan::after {
@@ -195,7 +195,7 @@
       const r = langkah.to[1];
       if (langkah.flags.includes('k')) geser('h' + r, 'f' + r);
       if (langkah.flags.includes('q')) geser('a' + r, 'd' + r);
-      if (game.inCheck()) setTimeout(getarkan, pakaiAnimasi ? 200 : 0);
+      if (langkah.captured || game.inCheck()) setTimeout(getarkan, pakaiAnimasi ? 200 : 0);
 
       if (langkah.captured) {
         // en passant: pion yang dimakan ada di samping, bukan di kotak tujuan
