@@ -56,6 +56,10 @@
       60% { transform: translateX(-5px); }
       80% { transform: translateX(5px); }
     }
+    .kotak.dimakan { animation: merah 2s; }
+    @keyframes merah {
+      0%, 70% { background: #e74c3c; }
+    }
   </style>
 </head>
 <body>
@@ -156,7 +160,7 @@
           filter: 'drop-shadow(0 14px 6px rgba(0,0,0,0.45))', zIndex: 2 },
         { transform: 'translate(0, 0) scale(1)',
           filter: 'drop-shadow(0 0 0 transparent)', zIndex: 2 }
-      ], { duration: 400, easing: 'ease-in-out' });
+      ], { duration: 200, easing: 'ease-in-out' });
     }
 
     // ===== BAGIAN WASIT =====
@@ -191,7 +195,18 @@
       const r = langkah.to[1];
       if (langkah.flags.includes('k')) geser('h' + r, 'f' + r);
       if (langkah.flags.includes('q')) geser('a' + r, 'd' + r);
-      if (game.inCheck()) setTimeout(getarkan, pakaiAnimasi ? 400 : 0);
+      if (game.inCheck()) setTimeout(getarkan, pakaiAnimasi ? 200 : 0);
+
+      if (langkah.captured) {
+        // en passant: pion yang dimakan ada di samping, bukan di kotak tujuan
+        const lokasi = langkah.flags.includes('e')
+          ? langkah.to[0] + langkah.from[1]
+          : langkah.to;
+        const kotak = document.getElementById(lokasi);
+        kotak.classList.remove('dimakan');
+        void kotak.offsetWidth;
+        kotak.classList.add('dimakan');
+      }
     }
 
     // ===== BAGIAN ANGKAT BIDAK =====
