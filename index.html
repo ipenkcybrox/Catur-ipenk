@@ -12,10 +12,23 @@
       width: 95vw;
       max-width: 400px;
       margin: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     .kotak { aspect-ratio: 1; position: relative; }
+    .kotak img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
     .terang { background: #f0d9b5; color: #b58863; }
     .gelap { background: #b58863; color: #f0d9b5; }
+    .terang.jejak { background: #f7ec74; }
+    .gelap.jejak { background: #dac34b; }
     .angka, .huruf {
       position: absolute;
       z-index: 1;
@@ -25,6 +38,8 @@
     .angka { top: 2px; left: 3px; }
     .huruf { bottom: 2px; right: 3px; }
     .pilih { box-shadow: inset 0 0 0 4px #2e86de; }
+    .skak { box-shadow: inset 0 0 0 4px #e00000; }
+    .sasaran { outline: 3px solid white; outline-offset: -3px; }
     .tujuan::after {
       content: '';
       position: absolute;
@@ -32,6 +47,14 @@
       border-radius: 50%;
       background: rgba(0, 0, 0, 0.35);
       z-index: 1;
+    }
+    .getar { animation: getar 0.4s; }
+    @keyframes getar {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
     }
   </style>
 </head>
@@ -47,7 +70,8 @@
     const papan = document.getElementById('papan');
     const huruf = 'abcdefgh';
     const sumber = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/staunty/';
-    let asal = null;
+    let asal = null;   // kotak yang dipilih
+    let tarik = null;  // bidak yang sedang diangkat
 
     // ===== BAGIAN PAPAN =====
     function tambahLabel(kotak, jenis, isi) {
@@ -65,7 +89,6 @@
         kotak.id = huruf[kolom] + (8 - baris);
         if (kolom === 0) tambahLabel(kotak, 'angka', 8 - baris);
         if (baris === 7) tambahLabel(kotak, 'huruf', huruf[kolom]);
-        kotak.onclick = () => klik(kotak.id);
         papan.appendChild(kotak);
       }
     }
@@ -79,10 +102,12 @@
           if (!b) continue;
           const img = document.createElement('img');
           img.src = sumber + b.color + b.type.toUpperCase() + '.svg';
-          img.style.cssText = 'position:absolute; inset:0; width:100%; height:100%;';
+          img.draggable = false;
           document.getElementById(b.square).appendChild(img);
         }
       }
+
+      tandai();
 
       const giliran = game.turn() === 'w' ? 'Putih' : 'Hitam';
       let teks = 'Giliran ' + giliran;
@@ -90,6 +115,30 @@
       if (game.isDraw()) teks = 'Seri!';
       if (game.isCheckmate()) teks = 'SKAKMAT! ' + giliran + ' kalah';
       document.getElementById('status').textContent = teks;
+    }
+
+    // ===== BAGIAN TANDA (JEJAK & SKAK) =====
+    function tandai() {
+      document.querySelectorAll('.kotak').forEach(k => k.classList.remove('jejak', 'skak'));
+
+      const terakhir = game.history({ verbose: true }).pop();
+      if (terakhir) {
+        document.getElementById(terakhir.from).classList.add('jejak');
+        document.getElementById(terakhir.to).classList.add('jejak');
+      }
+
+      if (game.inCheck()) {
+        const raja = game.board().flat()
+          .find(b => b && b.type === 'k' && b.color === game.turn());
+        document.getElementById(raja.square).classList.add('skak');
+      }
+    }
+
+    function getarkan() {
+      papan.classList.remove('getar');
+      void papan.offsetWidth; // supaya animasinya bisa diulang
+      papan.classList.add('getar');
+      if (navigator.vibrate) navigator.vibrate(250);
     }
 
     // ===== BAGIAN ANIMASI =====
@@ -107,7 +156,7 @@
           filter: 'drop-shadow(0 14px 6px rgba(0,0,0,0.45))', zIndex: 2 },
         { transform: 'translate(0, 0) scale(1)',
           filter: 'drop-shadow(0 0 0 transparent)', zIndex: 2 }
-      ], { duration: 200, easing: 'ease-in-out' });
+      ], { duration: 400, easing: 'ease-in-out' });
     }
 
     // ===== BAGIAN WASIT =====
@@ -115,24 +164,11 @@
       document.querySelectorAll('.kotak').forEach(k => k.classList.remove('pilih', 'tujuan'));
     }
 
-    function klik(alamat) {
-      if (asal) {
-        const boleh = game.moves({ square: asal, verbose: true })
-          .some(m => m.to === alamat);
-        if (boleh) {
-          const langkah = game.move({ from: asal, to: alamat, promotion: 'q' });
-          asal = null;
-          hapusTanda();
-          gambar();
-          geser(langkah.from, langkah.to);
-          // rokade: bentengnya ikut digeser
-          const r = langkah.to[1];
-          if (langkah.flags.includes('k')) geser('h' + r, 'f' + r);
-          if (langkah.flags.includes('q')) geser('a' + r, 'd' + r);
-          return;
-        }
-      }
+    function bolehJalan(dari, ke) {
+      return game.moves({ square: dari, verbose: true }).some(m => m.to === ke);
+    }
 
+    function pilih(alamat) {
       asal = null;
       hapusTanda();
       const bidak = game.get(alamat);
@@ -144,6 +180,86 @@
         }
       }
     }
+
+    function jalan(dari, ke, pakaiAnimasi) {
+      const langkah = game.move({ from: dari, to: ke, promotion: 'q' });
+      asal = null;
+      hapusTanda();
+      gambar();
+      if (pakaiAnimasi) geser(langkah.from, langkah.to);
+      // rokade: bentengnya ikut digeser
+      const r = langkah.to[1];
+      if (langkah.flags.includes('k')) geser('h' + r, 'f' + r);
+      if (langkah.flags.includes('q')) geser('a' + r, 'd' + r);
+      if (game.inCheck()) setTimeout(getarkan, pakaiAnimasi ? 400 : 0);
+    }
+
+    // ===== BAGIAN ANGKAT BIDAK =====
+    function angkat(x, y) {
+      tarik.img.style.transform = `translate(${x}px, ${y - 25}px) scale(1.6)`;
+      tarik.img.style.filter = 'drop-shadow(0 14px 6px rgba(0,0,0,0.45))';
+      tarik.img.style.zIndex = 10;
+    }
+
+    function hapusSasaran() {
+      document.querySelectorAll('.sasaran').forEach(k => k.classList.remove('sasaran'));
+    }
+
+    function turunkan() {
+      tarik.img.style.transform = '';
+      tarik.img.style.filter = '';
+      tarik.img.style.zIndex = '';
+      hapusSasaran();
+      tarik = null;
+    }
+
+    function kotakDiBawahJari(e) {
+      const elemen = document.elementFromPoint(e.clientX, e.clientY);
+      return elemen ? elemen.closest('#papan .kotak') : null;
+    }
+
+    papan.onpointerdown = (e) => {
+      const kotak = e.target.closest('.kotak');
+      if (tarik || !kotak) return;
+
+      if (asal && bolehJalan(asal, kotak.id)) {
+        jalan(asal, kotak.id, true);
+        return;
+      }
+
+      pilih(kotak.id);
+      const img = kotak.querySelector('img');
+      if (!img) return;
+      tarik = { img, dari: kotak.id, x: e.clientX, y: e.clientY, id: e.pointerId };
+      papan.setPointerCapture(e.pointerId);
+      angkat(0, 0);
+    };
+
+    papan.onpointermove = (e) => {
+      if (!tarik || e.pointerId !== tarik.id) return;
+      angkat(e.clientX - tarik.x, e.clientY - tarik.y);
+      hapusSasaran();
+      const kotak = kotakDiBawahJari(e);
+      if (kotak) kotak.classList.add('sasaran');
+    };
+
+    papan.onpointerup = (e) => {
+      if (!tarik || e.pointerId !== tarik.id) return;
+      const dari = tarik.dari;
+      const kotak = kotakDiBawahJari(e);
+      turunkan();
+
+      if (kotak && kotak.id !== dari) {
+        if (bolehJalan(dari, kotak.id)) {
+          jalan(dari, kotak.id, false);
+        } else {
+          asal = null;
+          hapusTanda();
+        }
+      }
+    };
+
+    papan.onpointercancel = () => { if (tarik) turunkan(); };
 
     gambar();
   </script>
