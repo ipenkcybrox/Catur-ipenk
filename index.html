@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catur Bareng Ipenk</title>
   <style>
-    :root { --kuat: 3px; } /* kekuatan goyangan: 4px halus, 15px kencang */
+    :root { --kuat: 3px; } /* diatur otomatis oleh fungsi getarkan */
     body { text-align: center; font-family: sans-serif; }
     #papan {
       display: grid;
@@ -140,18 +140,21 @@
     }
 
     // ===== BAGIAN EFEK =====
-    function getarkan(lama) {
+    // jarak = jauh goyangan (px), lama = lama goyangan (ms), polaHP = getaran HP
+    function getarkan(jarak, lama, polaHP) {
       papan.classList.remove('getar');
       void papan.offsetWidth; // supaya animasinya bisa diulang
-      papan.style.animationIterationCount = lama / 250; // 1 goyangan = 250 ms
+      papan.style.setProperty('--kuat', jarak + 'px');
+      papan.style.animationIterationCount = lama / 250;
       papan.classList.add('getar');
-      if (navigator.vibrate) navigator.vibrate(lama);
+      if (navigator.vibrate) navigator.vibrate(polaHP);
     }
 
+    // ketukan lembut saat bidak mendarat
     function tekan() {
       papan.animate(
-        [{ scale: 1 }, { scale: 0.97 }, { scale: 1 }],
-        { duration: 150, easing: 'ease-out' }
+        [{ scale: 1 }, { scale: 0.992 }, { scale: 1 }],
+        { duration: 180, easing: 'ease-in-out' }
       );
     }
 
@@ -208,9 +211,9 @@
 
       // efek muncul saat bidak mendarat
       setTimeout(() => {
-        tekan();
-        if (langkah.captured) getarkan(150);
-        else if (game.inCheck()) getarkan(250);
+        tekan(); // semua bidak yang mendarat
+        if (langkah.captured) getarkan(3, 250, 40);                  // MAKAN
+        else if (game.inCheck()) getarkan(1.5, 500, [20, 100, 20]);  // SKAK
       }, pakaiAnimasi ? 200 : 0);
 
       if (langkah.captured) {
