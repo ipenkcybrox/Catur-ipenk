@@ -101,9 +101,13 @@
       const y = awal.top - akhir.top;
 
       gambarBidak.animate([
-        { transform: `translate(${x}px, ${y}px)`, zIndex: 2 },
-        { transform: 'translate(0, 0)', zIndex: 2 }
-      ], { duration: 250, easing: 'ease-in-out' });
+        { transform: `translate(${x}px, ${y}px) scale(1)`,
+          filter: 'drop-shadow(0 0 0 transparent)', zIndex: 2 },
+        { transform: `translate(${x / 2}px, ${y / 2 - 15}px) scale(1.35)`,
+          filter: 'drop-shadow(0 14px 6px rgba(0,0,0,0.45))', zIndex: 2 },
+        { transform: 'translate(0, 0) scale(1)',
+          filter: 'drop-shadow(0 0 0 transparent)', zIndex: 2 }
+      ], { duration: 400, easing: 'ease-in-out' });
     }
 
     // ===== BAGIAN WASIT =====
