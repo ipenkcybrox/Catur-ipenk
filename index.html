@@ -13,9 +13,16 @@
       max-width: 400px;
       margin: auto;
     }
-    .kotak { aspect-ratio: 1; }
-    .terang { background: #f0d9b5; }
-    .gelap { background: #b58863; }
+    .kotak { aspect-ratio: 1; position: relative; }
+    .terang { background: #f0d9b5; color: #b58863; }
+    .gelap { background: #b58863; color: #f0d9b5; }
+    .angka, .huruf {
+      position: absolute;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .angka { top: 2px; left: 3px; }
+    .huruf { bottom: 2px; right: 3px; }
   </style>
 </head>
 <body>
@@ -24,11 +31,25 @@
 
   <script>
     const papan = document.getElementById('papan');
+    const huruf = 'abcdefgh';
+
+    function tambahLabel(kotak, jenis, isi) {
+      const label = document.createElement('span');
+      label.className = jenis;
+      label.textContent = isi;
+      kotak.appendChild(label);
+    }
+
     for (let baris = 0; baris < 8; baris++) {
       for (let kolom = 0; kolom < 8; kolom++) {
         const kotak = document.createElement('div');
         const warna = (baris + kolom) % 2 === 0 ? 'terang' : 'gelap';
         kotak.className = 'kotak ' + warna;
+        kotak.id = huruf[kolom] + (8 - baris);
+
+        if (kolom === 0) tambahLabel(kotak, 'angka', 8 - baris);
+        if (baris === 7) tambahLabel(kotak, 'huruf', huruf[kolom]);
+
         papan.appendChild(kotak);
       }
     }
