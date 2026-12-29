@@ -4,9 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catur Bareng</title>
+  <style>
+    body { text-align: center; font-family: sans-serif; }
+    #papan {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: 95vw;
+      max-width: 400px;
+      margin: auto;
+    }
+    .kotak { aspect-ratio: 1; }
+    .terang { background: #f0d9b5; }
+    .gelap { background: #b58863; }
+  </style>
 </head>
 <body>
   <h1>Catur Bareng ♟️</h1>
-  <p>Game buatanku segera hadir!</p>
+  <div id="papan"></div>
+
+  <script>
+    const papan = document.getElementById('papan');
+    for (let baris = 0; baris < 8; baris++) {
+      for (let kolom = 0; kolom < 8; kolom++) {
+        const kotak = document.createElement('div');
+        const warna = (baris + kolom) % 2 === 0 ? 'terang' : 'gelap';
+        kotak.className = 'kotak ' + warna;
+        papan.appendChild(kotak);
+      }
+    }
+  </script>
 </body>
 </html>
