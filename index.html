@@ -92,6 +92,20 @@
       document.getElementById('status').textContent = teks;
     }
 
+    // ===== BAGIAN ANIMASI =====
+    function geser(dari, ke) {
+      const gambarBidak = document.querySelector('#' + ke + ' img');
+      const awal = document.getElementById(dari).getBoundingClientRect();
+      const akhir = document.getElementById(ke).getBoundingClientRect();
+      const x = awal.left - akhir.left;
+      const y = awal.top - akhir.top;
+
+      gambarBidak.animate([
+        { transform: `translate(${x}px, ${y}px)`, zIndex: 2 },
+        { transform: 'translate(0, 0)', zIndex: 2 }
+      ], { duration: 250, easing: 'ease-in-out' });
+    }
+
     // ===== BAGIAN WASIT =====
     function hapusTanda() {
       document.querySelectorAll('.kotak').forEach(k => k.classList.remove('pilih', 'tujuan'));
@@ -102,10 +116,15 @@
         const boleh = game.moves({ square: asal, verbose: true })
           .some(m => m.to === alamat);
         if (boleh) {
-          game.move({ from: asal, to: alamat, promotion: 'q' });
+          const langkah = game.move({ from: asal, to: alamat, promotion: 'q' });
           asal = null;
           hapusTanda();
           gambar();
+          geser(langkah.from, langkah.to);
+          // rokade: bentengnya ikut digeser
+          const r = langkah.to[1];
+          if (langkah.flags.includes('k')) geser('h' + r, 'f' + r);
+          if (langkah.flags.includes('q')) geser('a' + r, 'd' + r);
           return;
         }
       }
