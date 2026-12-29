@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catur Bareng Ipenk</title>
   <style>
-    :root { --kuat: 3px; } /* diatur otomatis oleh fungsi getarkan */
+    :root { --kuat: 8px; } /* kekuatan goyangan: 4px halus, 15px kencang */
     body { text-align: center; font-family: sans-serif; }
     #papan {
       display: grid;
@@ -32,6 +32,14 @@
     .gelap.jejak { background: #dac34b; }
     .kotak.pilih { background: #f7ec74; }
     .kotak.skak { background: #e74c3c; }
+    body { margin: 0; padding: 8px; min-height: 100vh; box-sizing: border-box; }
+    .menu { margin: 8px 0; }
+    button, select { margin: 3px; padding: 8px 12px; border-radius: 8px; border: 1px solid #888; font-size: 15px; }
+    #promosi { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.6); }
+    #promosi[hidden], #popup[hidden], #popup div[hidden] { display: none; }
+    #popup { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.75); }
+    #popup div { display: flex; flex-direction: column; gap: 8px; width: 240px; padding: 20px; border-radius: 16px; background: white; color: black; }
+    #popup button, #popup select { margin: 0; padding: 14px; font-size: 17px; }
     .angka, .huruf {
       position: absolute;
       z-index: 1;
@@ -67,6 +75,42 @@
   <h1>Catur Bareng Ipenk</h1>
   <h3 id="status">Memuat...</h3>
   <div id="papan"></div>
+  <div class="menu">
+    <button id="undo">Undo</button>
+    <button id="ulang">Main Ulang</button>
+    <button id="balik">Balik Papan</button>
+    <button id="menu">Menu</button>
+  </div>
+  <div class="menu">
+    <select id="latar">
+      <option value="0">Latar Terang</option>
+      <option value="1">Latar Malam</option>
+      <option value="2">Latar Kayu</option>
+      <option value="3">Latar Gambar</option>
+    </select>
+  </div>
+  <div id="popup">
+    <div id="pilihMode">
+      <h2>Pilih Mode</h2>
+      <button id="latihan">1. Latihan</button>
+      <button id="lawanBot">2. Lawan Bot</button>
+    </div>
+    <div id="pilihLevel" hidden>
+      <h2>Level Bot</h2>
+      <select id="warna">
+        <option value="w">Saya Putih</option>
+        <option value="b">Saya Hitam</option>
+      </select>
+      <button data-level="0">Mudah</button>
+      <button data-level="2">Sedang</button>
+      <button data-level="3">Sulit</button>
+      <button id="kembali">Kembali</button>
+    </div>
+  </div>
+  <div id="promosi" hidden>
+    <button data-p="q">Menteri</button><button data-p="r">Benteng</button>
+    <button data-p="b">Gajah</button><button data-p="n">Kuda</button>
+  </div>
 
   <script type="module">
     import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
@@ -140,22 +184,19 @@
     }
 
     // ===== BAGIAN EFEK =====
-    // jarak = jauh goyangan (px), lama = lama goyangan (ms), polaHP = getaran HP
+    // jarak (px), lama goyangan (ms), getaran HP (ms)
     function getarkan(jarak, lama, polaHP) {
       papan.classList.remove('getar');
-      void papan.offsetWidth; // supaya animasinya bisa diulang
+      void papan.offsetWidth;
       papan.style.setProperty('--kuat', jarak + 'px');
       papan.style.animationIterationCount = lama / 250;
       papan.classList.add('getar');
       if (navigator.vibrate) navigator.vibrate(polaHP);
     }
 
-    // ketukan lembut saat bidak mendarat
     function tekan() {
-      papan.animate(
-        [{ scale: 1 }, { scale: 0.992 }, { scale: 1 }],
-        { duration: 180, easing: 'ease-in-out' }
-      );
+      papan.animate([{ scale: 1 }, { scale: 0.992 }, { scale: 1 }],
+        { duration: 180, easing: 'ease-in-out' });
     }
 
     // ===== BAGIAN ANIMASI =====
@@ -182,14 +223,14 @@
     }
 
     function bolehJalan(dari, ke) {
-      return game.moves({ square: dari, verbose: true }).some(m => m.to === ke);
+      return giliranPemain() && game.moves({ square: dari, verbose: true }).some(m => m.to === ke);
     }
 
     function pilih(alamat) {
       asal = null;
       hapusTanda();
       const bidak = game.get(alamat);
-      if (bidak && bidak.color === game.turn()) {
+      if (giliranPemain() && bidak && bidak.color === game.turn()) {
         asal = alamat;
         document.getElementById(alamat).classList.add('pilih');
         for (const m of game.moves({ square: alamat, verbose: true })) {
@@ -198,8 +239,8 @@
       }
     }
 
-    function jalan(dari, ke, pakaiAnimasi) {
-      const langkah = game.move({ from: dari, to: ke, promotion: 'q' });
+    function jalan(dari, ke, pakaiAnimasi, promosi = 'q') {
+      const langkah = game.move({ from: dari, to: ke, promotion: promosi });
       asal = null;
       hapusTanda();
       gambar();
@@ -211,9 +252,9 @@
 
       // efek muncul saat bidak mendarat
       setTimeout(() => {
-        tekan(); // semua bidak yang mendarat
-        if (langkah.captured) getarkan(3, 250, 40);                  // MAKAN
-        else if (game.inCheck()) getarkan(5, 500, [20, 100, 20]);  // SKAK
+        tekan();
+        if (langkah.captured) getarkan(3, 250, 40);
+        else if (game.inCheck()) getarkan(5, 500, [20, 100, 20]);
       }, pakaiAnimasi ? 200 : 0);
 
       if (langkah.captured) {
@@ -226,6 +267,7 @@
         void kotak.offsetWidth;
         kotak.classList.add('dimakan');
       }
+      jadwalkanBot();
     }
 
     // ===== BAGIAN ANGKAT BIDAK =====
@@ -257,7 +299,7 @@
       if (tarik || !kotak) return;
 
       if (asal && bolehJalan(asal, kotak.id)) {
-        jalan(asal, kotak.id, true);
+        cobaJalan(asal, kotak.id, true);
         return;
       }
 
@@ -285,7 +327,7 @@
 
       if (kotak && kotak.id !== dari) {
         if (bolehJalan(dari, kotak.id)) {
-          jalan(dari, kotak.id, false);
+          cobaJalan(dari, kotak.id, false);
         } else {
           asal = null;
           hapusTanda();
@@ -294,6 +336,171 @@
     };
 
     papan.onpointercancel = () => { if (tarik) turunkan(); };
+
+    // ===== BAGIAN MODE & BOT =====
+    const $ = id => document.getElementById(id);
+    let waktuBot = null;
+    let terbalik = false;
+    let mode = 'latihan';
+    let level = 2;
+
+    const modeBot = () => mode === 'bot';
+    const giliranPemain = () =>
+      !game.isGameOver() && (!modeBot() || game.turn() === $('warna').value);
+
+    function cobaJalan(dari, ke, animasi) {
+      const promo = game.moves({ square: dari, verbose: true })
+        .some(m => m.to === ke && m.promotion);
+      if (!promo) return jalan(dari, ke, animasi);
+      asal = null;
+      hapusTanda();
+      $('promosi').hidden = false;
+      $('promosi').querySelectorAll('button').forEach(t => {
+        t.onclick = () => {
+          $('promosi').hidden = true;
+          jalan(dari, ke, animasi, t.dataset.p);
+        };
+      });
+    }
+
+    const nilaiBidak = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+
+    // nilai posisi dilihat dari pihak yang sedang jalan
+    function hitungNilai() {
+      let total = 0;
+      game.board().forEach((baris, y) => baris.forEach((b, x) => {
+        if (!b) return;
+        const tengah = 7 - Math.abs(x - 3.5) - Math.abs(y - 3.5);
+        const maju = b.type === 'p' ? (b.color === 'w' ? 6 - y : y - 1) * 5 : 0;
+        const posisi = b.type === 'k' ? 0 : tengah * 4 + maju;
+        total += (nilaiBidak[b.type] + posisi) * (b.color === game.turn() ? 1 : -1);
+      }));
+      return total;
+    }
+
+    // langkah makan diperiksa lebih dulu supaya pencarian lebih cepat
+    const urutkan = daftar => daftar.sort((a, b) => b.includes('x') - a.includes('x'));
+
+    function cari(dalam, alpha, beta) {
+      if (dalam === 0 && !game.inCheck()) return hitungNilai();
+      const daftar = game.moves();
+      if (!daftar.length) return game.inCheck() ? -100000 - dalam : 0;
+      if (dalam === 0) return hitungNilai();
+      for (const m of urutkan(daftar)) {
+        game.move(m);
+        const n = -cari(dalam - 1, -beta, -alpha);
+        game.undo();
+        if (n >= beta) return beta;
+        if (n > alpha) alpha = n;
+      }
+      return alpha;
+    }
+
+    function pilihLangkahBot() {
+      const dalam = level;
+      const daftar = game.moves();
+      const acak = d => d[Math.floor(Math.random() * d.length)];
+      if (dalam === 0) return acak(daftar);
+      let terbaik = -Infinity;
+      let pilihan = [];
+      for (const m of urutkan(daftar)) {
+        game.move(m);
+        const n = -cari(dalam - 1, -Infinity, -(terbaik - 1));
+        game.undo();
+        if (n > terbaik) { terbaik = n; pilihan = [m]; }
+        else if (n === terbaik) pilihan.push(m);
+      }
+      return acak(pilihan);
+    }
+
+    function jadwalkanBot() {
+      clearTimeout(waktuBot);
+      if (!modeBot() || game.isGameOver() || game.turn() === $('warna').value) return;
+      waktuBot = setTimeout(() => {
+        const san = pilihLangkahBot();
+        const m = game.move(san);
+        game.undo();
+        jalan(m.from, m.to, true, m.promotion || 'q');
+      }, 600);
+    }
+
+    function bersihkan() {
+      clearTimeout(waktuBot);
+      asal = null;
+      if (tarik) turunkan();
+      hapusTanda();
+      document.querySelectorAll('.dimakan').forEach(k => k.classList.remove('dimakan'));
+      $('promosi').hidden = true;
+    }
+
+    function aturArah(balik) {
+      terbalik = balik;
+      document.querySelectorAll('.kotak').forEach(k => {
+        const kolom = huruf.indexOf(k.id[0]);
+        const baris = 8 - Number(k.id[1]);
+        k.style.order = balik ? 63 - (baris * 8 + kolom) : baris * 8 + kolom;
+        k.querySelectorAll('span').forEach(x => x.remove());
+        if (kolom === (balik ? 7 : 0)) tambahLabel(k, 'angka', k.id[1]);
+        if (baris === (balik ? 0 : 7)) tambahLabel(k, 'huruf', k.id[0]);
+      });
+    }
+
+    function mulaiBaru() {
+      bersihkan();
+      game.reset();
+      aturArah(modeBot() && $('warna').value === 'b');
+      gambar();
+      jadwalkanBot();
+    }
+
+    $('ulang').onclick = mulaiBaru;
+
+    // ===== BAGIAN POPUP =====
+    function tampilPopup(langkahLevel) {
+      $('popup').hidden = false;
+      $('pilihMode').hidden = langkahLevel;
+      $('pilihLevel').hidden = !langkahLevel;
+    }
+    function masuk(pilihanMode) {
+      mode = pilihanMode;
+      $('popup').hidden = true;
+      mulaiBaru();
+    }
+    $('latihan').onclick = () => masuk('latihan');
+    $('lawanBot').onclick = () => tampilPopup(true);
+    $('kembali').onclick = () => tampilPopup(false);
+    document.querySelectorAll('[data-level]').forEach(t => {
+      t.onclick = () => { level = Number(t.dataset.level); masuk('bot'); };
+    });
+    $('menu').onclick = () => { bersihkan(); tampilPopup(false); };
+    $('balik').onclick = () => aturArah(!terbalik);
+    $('undo').onclick = () => {
+      bersihkan();
+      game.undo();
+      // lawan bot: mundur sampai giliran pemain lagi
+      if (modeBot() && game.turn() !== $('warna').value) game.undo();
+      gambar();
+      jadwalkanBot();
+    };
+
+    // ===== BAGIAN LATAR =====
+    const daftarLatar = [
+      ['#ffffff', 'black'],
+      ['linear-gradient(160deg, #1e293b, #0f172a)', 'white'],
+      ['linear-gradient(160deg, #5c3a21, #2b1a0f)', '#f0d9b5'],
+      ["#222 url('latar.jpg') center / cover", 'white']
+    ];
+    function pasangLatar(i) {
+      const [bg, teks] = daftarLatar[i] || daftarLatar[0];
+      document.body.style.background = bg;
+      document.body.style.color = teks;
+      $('latar').value = daftarLatar[i] ? i : 0;
+      try { localStorage.setItem('latar', i); } catch (e) {}
+    }
+    $('latar').onchange = e => pasangLatar(e.target.value);
+    let simpanan = 0;
+    try { simpanan = localStorage.getItem('latar') || 0; } catch (e) {}
+    pasangLatar(simpanan);
 
     gambar();
   </script>
