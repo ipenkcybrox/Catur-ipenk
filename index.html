@@ -213,7 +213,7 @@
       setTimeout(() => {
         tekan(); // semua bidak yang mendarat
         if (langkah.captured) getarkan(3, 250, 40);                  // MAKAN
-        else if (game.inCheck()) getarkan(1.5, 500, [20, 100, 20]);  // SKAK
+        else if (game.inCheck()) getarkan(5, 500, [20, 100, 20]);  // SKAK
       }, pakaiAnimasi ? 200 : 0);
 
       if (langkah.captured) {
