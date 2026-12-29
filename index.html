@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catur Bareng Ipenk</title>
   <style>
-    :root { --kuat: 8px; } /* kekuatan goyangan: 4px halus, 15px kencang */
+    :root { --kuat: 3px; } /* kekuatan goyangan: 4px halus, 15px kencang */
     body { text-align: center; font-family: sans-serif; }
     #papan {
       display: grid;
@@ -31,6 +31,7 @@
     .terang.jejak { background: #f7ec74; }
     .gelap.jejak { background: #dac34b; }
     .kotak.pilih { background: #f7ec74; }
+    .kotak.skak { background: #e74c3c; }
     .angka, .huruf {
       position: absolute;
       z-index: 1;
@@ -39,7 +40,6 @@
     }
     .angka { top: 2px; left: 3px; }
     .huruf { bottom: 2px; right: 3px; }
-    .skak { box-shadow: inset 0 0 0 4px #e00000; }
     .sasaran { outline: 3px solid white; outline-offset: -3px; }
     .tujuan::after {
       content: '';
