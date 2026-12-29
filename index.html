@@ -18,22 +18,38 @@
     .gelap { background: #b58863; color: #f0d9b5; }
     .angka, .huruf {
       position: absolute;
+      z-index: 1;
       font-size: 12px;
       font-weight: bold;
     }
     .angka { top: 2px; left: 3px; }
     .huruf { bottom: 2px; right: 3px; }
+    .pilih { box-shadow: inset 0 0 0 4px #2e86de; }
+    .tujuan::after {
+      content: '';
+      position: absolute;
+      inset: 35%;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.35);
+      z-index: 1;
+    }
   </style>
 </head>
 <body>
   <h1>Catur Bareng Ipenk</h1>
+  <h3 id="status">Memuat...</h3>
   <div id="papan"></div>
 
-  <script>
-    // ===== BAGIAN PAPAN =====
+  <script type="module">
+    import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+
+    const game = new Chess();
     const papan = document.getElementById('papan');
     const huruf = 'abcdefgh';
+    const sumber = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/staunty/';
+    let asal = null;
 
+    // ===== BAGIAN PAPAN =====
     function tambahLabel(kotak, jenis, isi) {
       const label = document.createElement('span');
       label.className = jenis;
@@ -47,31 +63,66 @@
         const warna = (baris + kolom) % 2 === 0 ? 'terang' : 'gelap';
         kotak.className = 'kotak ' + warna;
         kotak.id = huruf[kolom] + (8 - baris);
-
         if (kolom === 0) tambahLabel(kotak, 'angka', 8 - baris);
         if (baris === 7) tambahLabel(kotak, 'huruf', huruf[kolom]);
-
+        kotak.onclick = () => klik(kotak.id);
         papan.appendChild(kotak);
       }
     }
 
-    // ===== BAGIAN BIDAK CATUR =====
-    const susunan = ['R','N','B','Q','K','B','N','R'];
-    const sumber = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/staunty/';
+    // ===== BAGIAN BIDAK =====
+    function gambar() {
+      document.querySelectorAll('#papan img').forEach(g => g.remove());
 
-    function taruhBidak(alamat, nama) {
-      const bidak = document.createElement('img');
-      bidak.src = sumber + nama + '.svg';
-      bidak.style.cssText = 'position:absolute; inset:0; width:100%; height:100%;';
-      document.getElementById(alamat).appendChild(bidak);
+      for (const baris of game.board()) {
+        for (const b of baris) {
+          if (!b) continue;
+          const img = document.createElement('img');
+          img.src = sumber + b.color + b.type.toUpperCase() + '.svg';
+          img.style.cssText = 'position:absolute; inset:0; width:100%; height:100%;';
+          document.getElementById(b.square).appendChild(img);
+        }
+      }
+
+      const giliran = game.turn() === 'w' ? 'Putih' : 'Hitam';
+      let teks = 'Giliran ' + giliran;
+      if (game.inCheck()) teks += ' (SKAK!)';
+      if (game.isDraw()) teks = 'Seri!';
+      if (game.isCheckmate()) teks = 'SKAKMAT! ' + giliran + ' kalah';
+      document.getElementById('status').textContent = teks;
     }
 
-    for (let i = 0; i < 8; i++) {
-      taruhBidak(huruf[i] + '8', 'b' + susunan[i]);
-      taruhBidak(huruf[i] + '7', 'bP');
-      taruhBidak(huruf[i] + '2', 'wP');
-      taruhBidak(huruf[i] + '1', 'w' + susunan[i]);
+    // ===== BAGIAN WASIT =====
+    function hapusTanda() {
+      document.querySelectorAll('.kotak').forEach(k => k.classList.remove('pilih', 'tujuan'));
     }
+
+    function klik(alamat) {
+      if (asal) {
+        const boleh = game.moves({ square: asal, verbose: true })
+          .some(m => m.to === alamat);
+        if (boleh) {
+          game.move({ from: asal, to: alamat, promotion: 'q' });
+          asal = null;
+          hapusTanda();
+          gambar();
+          return;
+        }
+      }
+
+      asal = null;
+      hapusTanda();
+      const bidak = game.get(alamat);
+      if (bidak && bidak.color === game.turn()) {
+        asal = alamat;
+        document.getElementById(alamat).classList.add('pilih');
+        for (const m of game.moves({ square: alamat, verbose: true })) {
+          document.getElementById(m.to).classList.add('tujuan');
+        }
+      }
+    }
+
+    gambar();
   </script>
 </body>
 </html>
