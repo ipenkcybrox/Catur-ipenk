@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catur Bareng Ipenk</title>
   <style>
+    :root { --kuat: 8px; } /* kekuatan goyangan: 4px halus, 15px kencang */
     body { text-align: center; font-family: sans-serif; }
     #papan {
       display: grid;
@@ -48,13 +49,13 @@
       background: rgba(0, 0, 0, 0.35);
       z-index: 1;
     }
-    .getar { animation: getar 0.4s; }
+    .getar { animation: getar 0.25s; }
     @keyframes getar {
       0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-8px); }
-      40% { transform: translateX(8px); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
+      20% { transform: translateX(calc(var(--kuat) * -1)); }
+      40% { transform: translateX(var(--kuat)); }
+      60% { transform: translateX(calc(var(--kuat) * -0.6)); }
+      80% { transform: translateX(calc(var(--kuat) * 0.6)); }
     }
     .kotak.dimakan { animation: merah 2s; }
     @keyframes merah {
@@ -138,11 +139,20 @@
       }
     }
 
-    function getarkan() {
+    // ===== BAGIAN EFEK =====
+    function getarkan(lama) {
       papan.classList.remove('getar');
       void papan.offsetWidth; // supaya animasinya bisa diulang
+      papan.style.animationIterationCount = lama / 250; // 1 goyangan = 250 ms
       papan.classList.add('getar');
-      if (navigator.vibrate) navigator.vibrate(250);
+      if (navigator.vibrate) navigator.vibrate(lama);
+    }
+
+    function tekan() {
+      papan.animate(
+        [{ scale: 1 }, { scale: 0.97 }, { scale: 1 }],
+        { duration: 150, easing: 'ease-out' }
+      );
     }
 
     // ===== BAGIAN ANIMASI =====
@@ -195,7 +205,13 @@
       const r = langkah.to[1];
       if (langkah.flags.includes('k')) geser('h' + r, 'f' + r);
       if (langkah.flags.includes('q')) geser('a' + r, 'd' + r);
-      if (langkah.captured || game.inCheck()) setTimeout(getarkan, pakaiAnimasi ? 200 : 0);
+
+      // efek muncul saat bidak mendarat
+      setTimeout(() => {
+        tekan();
+        if (langkah.captured) getarkan(1000);
+        else if (game.inCheck()) getarkan(500);
+      }, pakaiAnimasi ? 200 : 0);
 
       if (langkah.captured) {
         // en passant: pion yang dimakan ada di samping, bukan di kotak tujuan
