@@ -101,6 +101,16 @@
     #tombolJam { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 130px; height: 130px; margin: 0 auto; border: none; border-radius: 50%; background: #164a70; color: white; font-size: 20px; box-shadow: 0 6px 0 #0d2e47; }
     #tombolJam.siap { background: #9cc8ff; color: #10202f; box-shadow: 0 6px 0 #5b86b8; }
     #tombolJam:active { transform: translateY(4px); }
+
+    /* ===== SESUAIKAN TINGGI LAYAR ===== */
+    body { min-height: 100dvh; }
+    #status { margin: 8px 0; }
+    .pemain { margin: 6px auto; padding: 8px 12px; min-height: 46px; }
+    /* papan mengecil kalau layarnya pendek */
+    #papan { max-width: min(480px, max(260px, calc(100vh - 330px))); max-width: min(480px, max(260px, calc(100dvh - 330px))); }
+    #undo { margin-top: 6px; }
+    /* tombol timer sebaris dengan undo supaya hemat tempat */
+    #tombolJam { width: clamp(88px, 14vh, 120px); height: clamp(88px, 14vh, 120px); margin: -52px auto 8px; font-size: 17px; }
   </style>
 </head>
 <body>
