@@ -1121,6 +1121,18 @@
     };
 
     gambar();
+        // ===== PAPAN SELEBAR LAYAR =====
+    const gayaPapan = document.createElement('style');
+    gayaPapan.textContent = `
+      #papan { max-width: 480px !important; }
+      #status { margin: 4px 0; }
+      .pemain { margin: 4px auto; min-height: 0; padding: 6px 12px; }
+      #bawah { grid-template-rows: 48px 48px; gap: 6px; margin-top: 4px; }
+      #bawah .ikon { width: 46px; height: 46px; padding: 11px; }
+      #bawah #tombolJam { height: 48px; }
+      #catatan { height: 40px; }
+    `;
+    document.head.appendChild(gayaPapan);
   </script>
 </body>
 </html>
