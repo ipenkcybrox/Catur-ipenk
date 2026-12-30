@@ -1133,6 +1133,57 @@
       #catatan { height: 40px; }
     `;
     document.head.appendChild(gayaPapan);
+    
+        // ===== BOT JAGO BANGET ANJIR ===== //
+    const aturanLevel = {
+      0: { skill: 0, cari: 'depth 1', acak: 0.3 },     // Mudah: kadang ngasal
+      2: { skill: 5, cari: 'depth 5', acak: 0 },       // Sedang
+      3: { skill: 20, cari: 'movetime 1500', acak: 0 } // Sulit
+    };
+
+    const isiWorker = "importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')";
+    const mesin = new Worker(URL.createObjectURL(new Blob([isiWorker], { type: 'application/javascript' })));
+
+    let antre = 0;     // pencarian yang belum dijawab
+    let dicari = null; // posisi yang sedang dipikirkan
+
+    const botBolehJalan = () =>
+      modeBot() && !mundur && !habis && !game.isGameOver() &&
+      game.turn() !== $('warna').value && (!total || jam === game.turn());
+
+    const botLama = jadwalkanBot;
+    jadwalkanBot = () => {
+      clearTimeout(waktuBot);
+      mesin.postMessage('stop');
+      dicari = null;
+      if (!botBolehJalan()) return;
+      waktuBot = setTimeout(() => {
+        const a = aturanLevel[level] || aturanLevel[2];
+        if (Math.random() < a.acak) {
+          const semua = game.moves({ verbose: true });
+          const m = semua[Math.floor(Math.random() * semua.length)];
+          return jalan(m.from, m.to, true, m.promotion || 'q');
+        }
+        dicari = { fen: game.fen(), putaran };
+        antre++;
+        mesin.postMessage('setoption name Skill Level value ' + a.skill);
+        mesin.postMessage('position fen ' + dicari.fen);
+        mesin.postMessage('go ' + a.cari);
+      }, 500);
+    };
+
+    mesin.onmessage = e => {
+      if (!String(e.data).startsWith('bestmove')) return;
+      antre--;
+      if (antre > 0 || !dicari || dicari.putaran !== putaran ||
+          dicari.fen !== game.fen() || !botBolehJalan()) return;
+      dicari = null;
+      const l = e.data.split(' ')[1];
+      jalan(l.slice(0, 2), l.slice(2, 4), true, l[4] || 'q');
+    };
+
+    // kalau Stockfish gagal dimuat, pakai bot lama
+    mesin.onerror = () => { jadwalkanBot = botLama; jadwalkanBot(); };
   </script>
 </body>
 </html>
