@@ -91,8 +91,16 @@
     .pemain { max-width: 480px; box-sizing: border-box; margin: 10px auto; padding: 12px 14px; border-radius: 10px; text-align: left; font-weight: bold; background: rgba(127,127,127,0.18); }
     .pemain.aktif { background: #164a70; color: white; }
     #undo { display: block; margin: 8px 0 0 auto; border-radius: 14px; background: #9cc8ff; box-shadow: none; }
-    #undo[hidden] { display: none; }
+    #undo[hidden] { display: block; visibility: hidden; } /* tempatnya tetap ada */
     #undo svg { stroke: #10202f; }
+    #sendiri { display: flex; gap: 4px; } #sendiri[hidden] { display: none; }
+    #sendiri input { width: 33%; min-width: 0; padding: 10px 4px; text-align: center; }
+    #lanjut[hidden], #tombolJam[hidden] { display: none; }
+    .pemain { display: flex; justify-content: space-between; align-items: center; }
+    .sisa { font-size: 20px; font-variant-numeric: tabular-nums; background: rgba(255,255,255,0.14); color: inherit; padding: 4px 12px; border-radius: 6px; }
+    #tombolJam { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 130px; height: 130px; margin: 0 auto; border: none; border-radius: 50%; background: #164a70; color: white; font-size: 20px; box-shadow: 0 6px 0 #0d2e47; }
+    #tombolJam.siap { background: #9cc8ff; color: #10202f; box-shadow: 0 6px 0 #5b86b8; }
+    #tombolJam:active { transform: translateY(4px); }
   </style>
 </head>
 <body>
@@ -106,9 +114,19 @@
   <div id="papan"></div>
   <div class="pemain" id="kartuBawah"></div>
   <button id="undo" class="ikon" hidden aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="tombolJam" hidden><b id="lamanya">00:00</b><small id="petunjuk"></small></button>
   <div id="popup">
     <div id="pilihMode">
       <h2>Pilih Mode</h2>
+      <select id="waktu">
+        <option value="600">⏱ 10 menit</option><option value="1800">⏱ 30 menit</option>
+        <option value="3600">⏱ 1 jam</option><option value="86400">⏱ 1 hari</option>
+        <option value="-1">⏱ Tentukan sendiri</option><option value="0">Tanpa waktu</option>
+      </select>
+      <span id="sendiri" hidden>
+        <input id="hari" type="number" min="0" placeholder="Hari"><input id="jamIsi" type="number" min="0" placeholder="Jam"><input id="menit" type="number" min="0" placeholder="Menit">
+      </span>
+      <button id="lanjut" hidden>▶ Lanjutkan</button>
       <button id="latihan">1. Latihan</button>
       <button id="lawanBot">2. Lawan Bot</button>
       <select id="latar">
@@ -292,7 +310,13 @@
     }
 
     function jalan(dari, ke, pakaiAnimasi, promosi = 'q') {
+      kurangi();
+      if (habis) return; // waktunya sudah habis
+      if (tarik) turunkan(); // lawan jalan saat bidak sedang dipegang
       const langkah = game.move({ from: dari, to: ke, promotion: promosi });
+      if (game.isGameOver()) { jam = null; selesai = Date.now(); }
+      else if (modeBot() && total && game.turn() === $('warna').value) jam = game.turn(); // hanya bot yang otomatis
+      simpan();
       asal = null;
       hapusTanda();
       gambar();
@@ -360,7 +384,10 @@
 
       pilih(kotak.id);
       const img = kotak.querySelector('img');
-      if (!img || !asal) return; // hanya bidak sendiri yang bisa diangkat
+      // bidak sendiri boleh diangkat untuk mikir walau belum waktunya jalan
+      const bidak = game.get(kotak.id);
+      const warnaku = modeBot() ? $('warna').value : game.turn();
+      if (!img || !bidak || bidak.color !== warnaku) return;
       tarik = { img, dari: kotak.id, x: e.clientX, y: e.clientY, id: e.pointerId };
       papan.setPointerCapture(e.pointerId);
       angkat(0, 0);
@@ -403,7 +430,7 @@
 
     const modeBot = () => mode === 'bot';
     const giliranPemain = () =>
-      !mundur && !game.isGameOver() && (!modeBot() || game.turn() === $('warna').value);
+      !mundur && !habis && (!total || jam === game.turn()) && !game.isGameOver() && (!modeBot() || game.turn() === $('warna').value);
 
     function cobaJalan(dari, ke, animasi) {
       const promo = game.moves({ square: dari, verbose: true })
@@ -472,7 +499,8 @@
 
     function jadwalkanBot() {
       clearTimeout(waktuBot);
-      if (!modeBot() || game.isGameOver() || game.turn() === $('warna').value) return;
+      if (!modeBot() || habis || game.isGameOver() || game.turn() === $('warna').value) return;
+      if (total && jam !== game.turn()) return; // pemain belum menekan jam
       waktuBot = setTimeout(() => {
         const san = pilihLangkahBot();
         const m = game.move(san);
@@ -508,8 +536,10 @@
     function mulaiBaru() {
       bersihkan();
       game.reset();
+      resetJam();
       aturArah(modeBot() && $('warna').value === 'b');
       gambar();
+      if (modeBot()) mulaiJam();
       jadwalkanBot();
     }
 
@@ -541,6 +571,7 @@
       $('popup').hidden = true;
       bersihkan();
       game.reset();
+      resetJam();
       aturArah(false);
       gambar();
       $('status').textContent = 'Melempar koin...';
@@ -580,6 +611,7 @@
 
       $('koinLayar').hidden = true;
       koin.getAnimations({ subtree: true }).forEach(a => a.cancel());
+      mulaiJam();
       jadwalkanBot();
     }
 
@@ -589,7 +621,11 @@
         animasiKoin(Math.random() < 0.5 ? 'w' : 'b');
       };
     });
-    $('menu').onclick = () => { bersihkan(); tampilPopup(false); };
+    $('menu').onclick = () => {
+      bersihkan();
+      $('lanjut').hidden = !(mulai && !selesai);
+      tampilPopup(false);
+    };
     // mundurkan satu langkah sambil menggeser bidaknya
     function mundurSatu() {
       const m = game.undo();
@@ -602,8 +638,10 @@
     }
 
     $('undo').onclick = async () => {
+      if (habis) return;
       bersihkan();
       mundur = true;
+      kurangi();
       const nomor = putaran;
       const jumlah = modeBot() ? 2 : 1; // lawan bot: langkah bot lalu langkahmu
       for (let i = 0; i < jumlah; i++) {
@@ -612,6 +650,8 @@
         if (nomor !== putaran) return;
       }
       mundur = false;
+      if (total && mulai) { jam = game.turn(); selesai = null; cap = Date.now(); }
+      simpan();
       // tetap tampil selama masih ada langkah yang bisa dimundurkan
       $('undo').hidden = game.history().length < jumlah;
     };
@@ -623,10 +663,130 @@
         return '🤖 Bot ' + { 0: 'Mudah', 2: 'Sedang', 3: 'Sulit' }[level];
       };
       for (const [id, warna] of [['kartuAtas', terbalik ? 'w' : 'b'], ['kartuBawah', terbalik ? 'b' : 'w']]) {
-        $(id).textContent = isi(warna);
-        $(id).classList.toggle('aktif', game.turn() === warna);
+        $(id).innerHTML = `<span>${isi(warna)}</span>` +
+          (total ? `<span class="sisa" data-warna="${warna}"></span>` : '');
+        $(id).classList.toggle('aktif', (jam || game.turn()) === warna);
+      }
+      tampilJam();
+    }
+
+    // ===== BAGIAN JAM =====
+    let total = 0;       // waktu per pemain (ms), 0 = tanpa waktu
+    let sisa = { w: 0, b: 0 };
+    let jam = null;      // warna yang waktunya sedang berjalan
+    let cap = 0;         // saat terakhir waktu dihitung
+    let mulai = null, selesai = null, habis = null;
+
+    function bacaWaktu() {
+      let detik = Number($('waktu').value);
+      if (detik < 0) {
+        detik = (Number($('hari').value) * 86400 + Number($('jamIsi').value) * 3600 +
+          Number($('menit').value) * 60) || 600;
+      }
+      return detik * 1000;
+    }
+
+    function format(ms) {
+      const d = Math.max(0, Math.ceil(ms / 1000));
+      const dua = n => String(n).padStart(2, '0');
+      const hari = Math.floor(d / 86400), j = Math.floor(d / 3600) % 24;
+      return (hari ? hari + 'h ' : '') + (hari || j ? j + ':' : '') +
+        dua(Math.floor(d / 60) % 60) + ':' + dua(d % 60);
+    }
+
+    function resetJam() {
+      total = bacaWaktu();
+      sisa = { w: total, b: total };
+      jam = mulai = selesai = habis = null;
+      simpan();
+    }
+
+    function mulaiJam() {
+      if (!total) return;
+      jam = game.turn();
+      cap = Date.now();
+      mulai = mulai || cap;
+      gambar();
+      simpan();
+    }
+
+    function kurangi() {
+      const kini = Date.now();
+      if (jam) sisa[jam] -= kini - cap;
+      cap = kini;
+      if (jam && sisa[jam] <= 0) {
+        sisa[jam] = 0;
+        habis = jam;
+        jam = null;
+        selesai = kini;
+        bersihkan();
+        gambar();
+        simpan();
       }
     }
+
+    function tampilJam() {
+      document.querySelectorAll('.sisa').forEach(e => e.textContent = format(sisa[e.dataset.warna]));
+      const tombol = $('tombolJam');
+      tombol.hidden = !total;
+      const siap = !habis && !game.isGameOver() && (!mulai || (jam && jam !== game.turn()));
+      tombol.classList.toggle('siap', !!siap);
+      $('lamanya').textContent = format(mulai ? (selesai || Date.now()) - mulai : 0);
+      $('petunjuk').textContent = habis || game.isGameOver() ? 'Selesai'
+        : modeBot() && jam && jam !== $('warna').value ? 'Bot mikir' : !mulai ? 'MULAI' : siap ? 'TEKAN' : 'Jalan dulu';
+      if (habis) {
+        const lawan = habis === 'w' ? 'b' : 'w';
+        const cumaRaja = game.board().flat().filter(b => b && b.color === lawan).length === 1;
+        $('status').textContent = cumaRaja ? 'Waktu habis: seri!'
+          : 'Waktu habis! ' + (lawan === 'w' ? 'Putih' : 'Hitam') + ' menang';
+      }
+    }
+
+    $('tombolJam').onclick = () => {
+      if (habis || game.isGameOver() || mundur) return;
+      if (!mulai) return mulaiJam();
+      if (jam === game.turn()) return; // belum melangkah
+      kurangi();
+      if (habis) return;
+      jam = game.turn();
+      hapusTanda();
+      asal = null;
+      if (navigator.vibrate) navigator.vibrate(30);
+      gambar();
+      simpan();
+      jadwalkanBot();
+    };
+
+    setInterval(() => { kurangi(); tampilJam(); }, 200);
+    $('waktu').onchange = () => $('sendiri').hidden = $('waktu').value !== '-1';
+
+    // ===== SIMPAN PERMAINAN (penting untuk waktu panjang) =====
+    function simpan() {
+      try {
+        localStorage.setItem('catur', JSON.stringify({ pgn: game.pgn(), mode, level,
+          warna: $('warna').value, total, sisa, jam, cap, mulai, selesai, habis }));
+      } catch (e) {}
+    }
+
+    function bacaSimpanan() {
+      try { return JSON.parse(localStorage.getItem('catur')); } catch (e) { return null; }
+    }
+
+    $('lanjut').onclick = () => {
+      const d = bacaSimpanan();
+      if (!d) return;
+      bersihkan();
+      ({ mode, level, total, sisa, jam, cap, mulai, selesai, habis } = d);
+      $('warna').value = d.warna;
+      game.loadPgn(d.pgn);
+      $('popup').hidden = true;
+      aturArah(modeBot() && d.warna === 'b');
+      gambar();
+      kurangi();
+      jadwalkanBot();
+    };
+    const awal = bacaSimpanan();
+    $('lanjut').hidden = !(awal && awal.mulai && !awal.selesai);
 
     // ===== BAGIAN LATAR =====
     const daftarLatar = [
