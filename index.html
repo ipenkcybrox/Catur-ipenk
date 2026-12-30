@@ -97,7 +97,7 @@
     </div>
     <div id="pilihLevel" hidden>
       <h2>Level Bot</h2>
-      <select id="warna">
+      <select id="warna" hidden>
         <option value="w">Saya Putih</option>
         <option value="b">Saya Hitam</option>
       </select>
@@ -105,6 +105,11 @@
       <button data-level="2">Sedang</button>
       <button data-level="3">Sulit</button>
       <button id="kembali">Kembali</button>
+    </div>
+    <div id="lempar" hidden>
+      <h2>Lempar Koin</h2>
+      <p id="koin" style="font-size:70px; margin:10px">🪙</p>
+      <h3 id="hasil"></h3>
     </div>
   </div>
   <div id="promosi" hidden>
@@ -295,21 +300,21 @@
     }
 
     papan.onpointerdown = (e) => {
-  const kotak = e.target.closest('.kotak');
-  if (tarik || !kotak) return;
+      const kotak = e.target.closest('.kotak');
+      if (tarik || !kotak) return;
 
-  if (asal && bolehJalan(asal, kotak.id)) {
-    cobaJalan(asal, kotak.id, true);
-    return;
-  }
+      if (asal && bolehJalan(asal, kotak.id)) {
+        cobaJalan(asal, kotak.id, true);
+        return;
+      }
 
-  pilih(kotak.id);
-  const img = kotak.querySelector('img');
-  if (!img || !asal) return; // hanya bidak sendiri yang bisa diangkat
-  tarik = { img, dari: kotak.id, x: e.clientX, y: e.clientY, id: e.pointerId };
-  papan.setPointerCapture(e.pointerId);
-  angkat(0, 0);
-};
+      pilih(kotak.id);
+      const img = kotak.querySelector('img');
+      if (!img || !asal) return; // hanya bidak sendiri yang bisa diangkat
+      tarik = { img, dari: kotak.id, x: e.clientX, y: e.clientY, id: e.pointerId };
+      papan.setPointerCapture(e.pointerId);
+      angkat(0, 0);
+    };
 
     papan.onpointermove = (e) => {
       if (!tarik || e.pointerId !== tarik.id) return;
@@ -460,6 +465,7 @@
       $('popup').hidden = false;
       $('pilihMode').hidden = langkahLevel;
       $('pilihLevel').hidden = !langkahLevel;
+      $('lempar').hidden = true;
     }
     function masuk(pilihanMode) {
       mode = pilihanMode;
@@ -469,8 +475,33 @@
     $('latihan').onclick = () => masuk('latihan');
     $('lawanBot').onclick = () => tampilPopup(true);
     $('kembali').onclick = () => tampilPopup(false);
+    // warna diterima dari luar supaya bisa dipakai lagi untuk online
+    function animasiKoin(hasil) {
+      $('pilihLevel').hidden = true;
+      $('lempar').hidden = false;
+      $('koin').textContent = '🪙';
+      $('hasil').textContent = 'Melempar...';
+      $('koin').animate([
+        { transform: 'translateY(0) rotateY(0deg)' },
+        { transform: 'translateY(-60px) rotateY(900deg)' },
+        { transform: 'translateY(0) rotateY(1800deg)' }
+      ], { duration: 1500, easing: 'ease-in-out' });
+
+      setTimeout(() => {
+        $('koin').textContent = hasil === 'w' ? '⚪' : '⚫';
+        $('hasil').textContent = 'Kamu dapat ' + (hasil === 'w' ? 'PUTIH' : 'HITAM') + '!';
+        setTimeout(() => {
+          $('warna').value = hasil;
+          masuk('bot');
+        }, 1200);
+      }, 1500);
+    }
+
     document.querySelectorAll('[data-level]').forEach(t => {
-      t.onclick = () => { level = Number(t.dataset.level); masuk('bot'); };
+      t.onclick = () => {
+        level = Number(t.dataset.level);
+        animasiKoin(Math.random() < 0.5 ? 'w' : 'b');
+      };
     });
     $('menu').onclick = () => { bersihkan(); tampilPopup(false); };
     $('balik').onclick = () => aturArah(!terbalik);
