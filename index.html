@@ -1056,6 +1056,30 @@
       if (navigator.share) navigator.share({ text: teks }).catch(() => {});
       else navigator.clipboard.writeText(teks).then(() => alert('Hasil disalin'));
     };
+        // ===== PILIHAN SUARA =====
+    const suaraku = [
+      ['🥱 Bikin ngantuk', 'Bikin ngantuk.mp3']
+    ];
+    const daftar = document.createElement('div');
+    daftar.style.cssText = 'position:fixed;right:8px;bottom:80px;z-index:15;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#1f3e5a';
+    document.body.appendChild(daftar);
+
+    let pemutar = null;
+    for (const [tulisan, file] of suaraku) {
+      const t = document.createElement('button');
+      t.textContent = tulisan;
+      t.onclick = () => {
+        daftar.style.display = 'none';
+        if (pemutar) pemutar.pause();
+        pemutar = new Audio(file);
+        pemutar.play().catch(() => alert(file + ' tidak bisa diputar'));
+      };
+      daftar.appendChild(t);
+    }
+
+    $('suara').onclick = () => {
+      daftar.style.display = daftar.style.display === 'none' ? 'flex' : 'none';
+    };
   </script>
 </body>
 </html>
