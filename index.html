@@ -612,6 +612,8 @@
         if (nomor !== putaran) return;
       }
       mundur = false;
+      // tetap tampil selama masih ada langkah yang bisa dimundurkan
+      $('undo').hidden = game.history().length < jumlah;
     };
 
     function kartu() {
