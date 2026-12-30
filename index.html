@@ -1080,6 +1080,47 @@
     $('suara').onclick = () => {
       daftar.style.display = daftar.style.display === 'none' ? 'flex' : 'none';
     };
+        // ===== BIDAK DIMAKAN + SKOR =====
+    const gayaMakan = document.createElement('style');
+    gayaMakan.textContent = `
+      .makan { display: flex; align-items: center; height: 20px; margin-top: 3px; font-size: 13px; }
+      .makan .deret { display: flex; padding: 0 4px 0 0; border-radius: 10px; background: rgba(255,255,255,0.3); }
+      .makan .deret:empty { display: none; }
+      .makan img { width: 18px; height: 18px; margin-right: -4px; }
+      .makan b { margin-left: 8px; color: #4cd964; }
+      #papan { max-width: min(480px, max(260px, calc(100vh - 390px))); max-width: min(480px, max(260px, calc(100dvh - 390px))); }
+    `;
+    document.head.appendChild(gayaMakan);
+
+    const poin = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    const urutanMakan = 'pnbrq';
+
+    const kartuLama = kartu;
+    kartu = () => {
+      kartuLama();
+
+      // selisih nilai bidak di papan, positif = putih unggul
+      let selisih = 0;
+      for (const b of game.board().flat()) {
+        if (b) selisih += b.color === 'w' ? poin[b.type] : -poin[b.type];
+      }
+
+      const riwayat = game.history({ verbose: true });
+      for (const [id, warna] of [['kartuAtas', terbalik ? 'w' : 'b'], ['kartuBawah', terbalik ? 'b' : 'w']]) {
+        const lawan = warna === 'w' ? 'b' : 'w';
+        const gambarMakan = riwayat
+          .filter(m => m.color === warna && m.captured)
+          .map(m => m.captured)
+          .sort((a, b) => urutanMakan.indexOf(a) - urutanMakan.indexOf(b))
+          .map(j => `<img src="${sumber}${lawan}${j.toUpperCase()}.svg" alt="">`)
+          .join('');
+        const unggul = warna === 'w' ? selisih : -selisih;
+        $(id).firstElementChild.insertAdjacentHTML('beforeend',
+          `<div class="makan"><span class="deret">${gambarMakan}</span>${unggul > 0 ? `<b>+${unggul}</b>` : ''}</div>`);
+      }
+    };
+
+    gambar();
   </script>
 </body>
 </html>
