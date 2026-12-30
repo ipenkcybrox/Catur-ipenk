@@ -69,6 +69,23 @@
     @keyframes merah {
       0%, 70% { background: #e74c3c; }
     }
+    #koinLayar { position: fixed; inset: 0; z-index: 30; }
+    #koinLayar[hidden] { display: none; }
+    #koin { position: absolute; width: 90px; height: 90px; perspective: 600px; }
+    #koinPutar { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; }
+    .sisi {
+      position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%;
+      display: flex; justify-content: center; align-items: center;
+      font-weight: bold; font-size: 18px; border: 5px solid #d4a017;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      box-shadow: 0 8px 14px rgba(0,0,0,0.5);
+    }
+    .sisi.putih { background: #fff; color: #222; }
+    .sisi.hitam { background: #222; color: #fff; transform: rotateY(180deg); }
+    /* Koin Kuda */
+    .sisi { align-items: flex-end; padding-bottom: 9px; font-size: 13px; }
+    .sisi.putih { background: url('https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/staunty/wN.svg') center 6px / 55% no-repeat, radial-gradient(circle, #fff, #c9ced6); color: #222; }
+    .sisi.hitam { background: url('https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/staunty/bN.svg') center 6px / 55% no-repeat, radial-gradient(circle, #ffe9a8, #b8860b); color: #111; }
   </style>
 </head>
 <body>
@@ -106,10 +123,13 @@
       <button data-level="3">Sulit</button>
       <button id="kembali">Kembali</button>
     </div>
-    <div id="lempar" hidden>
-      <h2>Lempar Koin</h2>
-      <p id="koin" style="font-size:70px; margin:10px">🪙</p>
-      <h3 id="hasil"></h3>
+  </div>
+  <div id="koinLayar" hidden>
+    <div id="koin">
+      <div id="koinPutar">
+        <div class="sisi putih">PUTIH</div>
+        <div class="sisi hitam">HITAM</div>
+      </div>
     </div>
   </div>
   <div id="promosi" hidden>
@@ -465,7 +485,6 @@
       $('popup').hidden = false;
       $('pilihMode').hidden = langkahLevel;
       $('pilihLevel').hidden = !langkahLevel;
-      $('lempar').hidden = true;
     }
     function masuk(pilihanMode) {
       mode = pilihanMode;
@@ -475,26 +494,58 @@
     $('latihan').onclick = () => masuk('latihan');
     $('lawanBot').onclick = () => tampilPopup(true);
     $('kembali').onclick = () => tampilPopup(false);
-    // warna diterima dari luar supaya bisa dipakai lagi untuk online
-    function animasiKoin(hasil) {
-      $('pilihLevel').hidden = true;
-      $('lempar').hidden = false;
-      $('koin').textContent = '🪙';
-      $('hasil').textContent = 'Melempar...';
-      $('koin').animate([
-        { transform: 'translateY(0) rotateY(0deg)' },
-        { transform: 'translateY(-60px) rotateY(900deg)' },
-        { transform: 'translateY(0) rotateY(1800deg)' }
-      ], { duration: 1500, easing: 'ease-in-out' });
+    // titik tengah sebuah elemen, dikurangi setengah ukuran koin
+    function posisiKoin(elemen) {
+      const k = elemen.getBoundingClientRect();
+      return `translate(${k.left + k.width / 2 - 45}px, ${k.top + k.height / 2 - 45}px)`;
+    }
 
-      setTimeout(() => {
-        $('koin').textContent = hasil === 'w' ? '⚪' : '⚫';
-        $('hasil').textContent = 'Kamu dapat ' + (hasil === 'w' ? 'PUTIH' : 'HITAM') + '!';
-        setTimeout(() => {
-          $('warna').value = hasil;
-          masuk('bot');
-        }, 1200);
-      }, 1500);
+    // warna diterima dari luar supaya bisa dipakai lagi untuk online
+    async function animasiKoin(hasil) {
+      mode = 'bot';
+      $('popup').hidden = true;
+      bersihkan();
+      game.reset();
+      aturArah(false);
+      gambar();
+      $('status').textContent = 'Melempar koin...';
+      $('koinLayar').hidden = false;
+
+      const koin = $('koin');
+      const tengah = posisiKoin(papan);
+      const bawah = `translate(${window.innerWidth / 2 - 45}px, ${window.innerHeight}px)`;
+
+      // dilempar dari bawah, melambung, lalu jatuh ke tengah papan
+      const lempar = koin.animate([
+        { transform: `${bawah} scale(1)` },
+        { transform: `${tengah} translateY(-110px) scale(1.8)`, offset: 0.55 },
+        { transform: `${tengah} scale(1)` }
+      ], { duration: 1600, easing: 'ease-in-out', fill: 'forwards' });
+      $('koinPutar').animate([
+        { transform: 'rotateY(0deg)' },
+        { transform: `rotateY(${hasil === 'w' ? 1800 : 1980}deg)` }
+      ], { duration: 1600, easing: 'ease-out', fill: 'forwards' });
+      await lempar.finished;
+
+      tekan();
+      if (navigator.vibrate) navigator.vibrate(30);
+      $('status').textContent = 'Kamu dapat ' + (hasil === 'w' ? 'PUTIH' : 'HITAM') + '!';
+      $('warna').value = hasil;
+      await new Promise(lanjut => setTimeout(lanjut, 1000));
+
+      aturArah(hasil === 'b');
+      gambar();
+
+      // koin pindah ke raja putih, lalu menghilang
+      await koin.animate([
+        { transform: `${tengah} scale(1)`, opacity: 1 },
+        { transform: `${posisiKoin($('e1'))} scale(0.5)`, opacity: 1, offset: 0.75 },
+        { transform: `${posisiKoin($('e1'))} scale(0)`, opacity: 0 }
+      ], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished;
+
+      $('koinLayar').hidden = true;
+      koin.getAnimations({ subtree: true }).forEach(a => a.cancel());
+      jadwalkanBot();
     }
 
     document.querySelectorAll('[data-level]').forEach(t => {
