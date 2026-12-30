@@ -913,6 +913,81 @@
     };
 
     gambar();
+    
+        // ===== POPUP HASIL PERMAINAN =====
+    const gayaHasil = document.createElement('style');
+    gayaHasil.textContent = `
+      #hasil { position: fixed; inset: 0; z-index: 25; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.7); }
+      #hasil[hidden] { display: none; }
+      #hasil div { display: flex; flex-direction: column; gap: 8px; width: 240px; padding: 20px; border-radius: 16px; background: white; color: #10202f; }
+      #hasil h2, #hasil p { margin: 0; }
+      #hasil button { margin: 0; padding: 14px; font-size: 17px; }
+    `;
+    document.head.appendChild(gayaHasil);
+
+    const hasil = document.createElement('div');
+    hasil.id = 'hasil';
+    hasil.hidden = true;
+    hasil.innerHTML = `<div>
+      <h2 id="judulHasil"></h2>
+      <p id="alasanHasil"></p>
+      <button id="mainLagi">Main Lagi</button>
+      <button id="keMenu">Menu</button>
+      <button id="lihatPapan">Lihat Papan</button>
+    </div>`;
+    document.body.appendChild(hasil);
+
+    function bacaHasil() {
+      const nama = w => w === 'w' ? 'Putih' : 'Hitam';
+      const lawan = w => w === 'w' ? 'b' : 'w';
+      const menang = (w, alasan) => ({
+        judul: !modeBot() ? `🏆 ${nama(w)} menang`
+          : w === $('warna').value ? '🏆 Kamu menang!' : '💀 Kamu kalah',
+        alasan
+      });
+      const seri = alasan => ({ judul: '🤝 Seri', alasan });
+
+      if (habis === 'Remis!') return seri('Kedua pihak sepakat remis');
+      if (habis && habis.length > 1) {
+        const kalah = habis.startsWith('Putih') ? 'w' : 'b';
+        return menang(lawan(kalah), habis);
+      }
+      if (habis) {
+        const w = lawan(habis);
+        const cumaRaja = game.board().flat().filter(b => b && b.color === w).length === 1;
+        return cumaRaja ? seri('Waktu habis, lawan tinggal raja') : menang(w, 'Waktu habis');
+      }
+      if (game.isCheckmate()) return menang(lawan(game.turn()), 'Skakmat');
+      if (game.isStalemate()) return seri('Pat: tidak ada langkah sah');
+      if (game.isDraw()) return seri('Posisi seri menurut aturan');
+      return null;
+    }
+
+    let kunciHasil = '';
+    const jamSebelumHasil = tampilJam;
+    tampilJam = () => {
+      jamSebelumHasil();
+      const h = bacaHasil();
+      const kunci = h ? h.judul + h.alasan : '';
+      if (kunci === kunciHasil) return;
+      kunciHasil = kunci;
+      hasil.hidden = true;
+      if (!h) return;
+      setTimeout(() => {
+        if (kunciHasil !== kunci || !$('popup').hidden) return;
+        $('judulHasil').textContent = h.judul;
+        $('alasanHasil').textContent = h.alasan;
+        hasil.hidden = false;
+      }, 700); // tunggu bidak mendarat dulu
+    };
+
+    $('mainLagi').onclick = () => {
+      hasil.hidden = true;
+      if (modeBot()) animasiKoin(Math.random() < 0.5 ? 'w' : 'b');
+      else mulaiBaru();
+    };
+    $('keMenu').onclick = () => { hasil.hidden = true; $('menu').click(); };
+    $('lihatPapan').onclick = () => { hasil.hidden = true; };
   </script>
 </body>
 </html>
