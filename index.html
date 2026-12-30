@@ -670,7 +670,7 @@
       const isi = warna => {
         if (!modeBot()) return warna === 'w' ? '⚪ Putih' : '⚫ Hitam';
         if (warna === $('warna').value) return '🤡 Kamu';
-        return '💀 Takdir' + { 0: 'Mudah', 2: 'Sedang', 3: 'Sulit' }[level];
+        return '💀 Takdir';
       };
       for (const [id, warna] of [['kartuAtas', terbalik ? 'w' : 'b'], ['kartuBawah', terbalik ? 'b' : 'w']]) {
         $(id).innerHTML = `<span>${isi(warna)}</span>` +
