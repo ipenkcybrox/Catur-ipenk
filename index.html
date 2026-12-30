@@ -295,21 +295,21 @@
     }
 
     papan.onpointerdown = (e) => {
-      const kotak = e.target.closest('.kotak');
-      if (tarik || !kotak) return;
+  const kotak = e.target.closest('.kotak');
+  if (tarik || !kotak) return;
 
-      if (asal && bolehJalan(asal, kotak.id)) {
-        cobaJalan(asal, kotak.id, true);
-        return;
-      }
+  if (asal && bolehJalan(asal, kotak.id)) {
+    cobaJalan(asal, kotak.id, true);
+    return;
+  }
 
-      pilih(kotak.id);
-      const img = kotak.querySelector('img');
-      if (!img) return;
-      tarik = { img, dari: kotak.id, x: e.clientX, y: e.clientY, id: e.pointerId };
-      papan.setPointerCapture(e.pointerId);
-      angkat(0, 0);
-    };
+  pilih(kotak.id);
+  const img = kotak.querySelector('img');
+  if (!img || !asal) return; // hanya bidak sendiri yang bisa diangkat
+  tarik = { img, dari: kotak.id, x: e.clientX, y: e.clientY, id: e.pointerId };
+  papan.setPointerCapture(e.pointerId);
+  angkat(0, 0);
+};
 
     papan.onpointermove = (e) => {
       if (!tarik || e.pointerId !== tarik.id) return;
