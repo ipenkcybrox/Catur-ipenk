@@ -80,31 +80,43 @@
     }
     .sisi svg { display: block; }
     .sisi.hitam { transform: rotateY(180deg); }
+    .ikon { width: 52px; height: 52px; margin: 4px 7px; padding: 13px; border: none; border-radius: 50%; background: #b58863; box-shadow: 0 4px 0 #7a5638; }
+    .ikon:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a5638; }
+    .ikon svg { display: block; width: 100%; height: 100%; fill: none; stroke: white; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    #atas { display: flex; align-items: center; justify-content: space-between; max-width: 480px; margin: auto; }
+    #atas h1 { font-size: 20px; margin: 0; }
+    #atas .ikon { width: 40px; height: 40px; margin: 0; padding: 9px; background: #164a70; box-shadow: none; }
+    #status { font-size: 14px; }
+    #papan { width: 100%; max-width: 480px; }
+    .pemain { max-width: 480px; box-sizing: border-box; margin: 10px auto; padding: 12px 14px; border-radius: 10px; text-align: left; font-weight: bold; background: rgba(127,127,127,0.18); }
+    .pemain.aktif { background: #164a70; color: white; }
+    #undo { display: block; margin: 8px 0 0 auto; border-radius: 14px; background: #9cc8ff; box-shadow: none; }
+    #undo[hidden] { display: none; }
+    #undo svg { stroke: #10202f; }
   </style>
 </head>
 <body>
-  <h1>Catur Bareng Ipenk</h1>
+  <div id="atas">
+    <button id="menu" class="ikon" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+    <h1>Catur Bareng Ipenk</h1>
+    <button id="ulang" class="ikon" aria-label="Main Ulang" title="Main Ulang"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 4v7h-7"/></svg></button>
+  </div>
   <h3 id="status">Memuat...</h3>
+  <div class="pemain" id="kartuAtas"></div>
   <div id="papan"></div>
-  <div class="menu">
-    <button id="undo">Undo</button>
-    <button id="ulang">Main Ulang</button>
-    <button id="balik">Balik Papan</button>
-    <button id="menu">Menu</button>
-  </div>
-  <div class="menu">
-    <select id="latar">
-      <option value="0">Latar Terang</option>
-      <option value="1">Latar Malam</option>
-      <option value="2">Latar Kayu</option>
-      <option value="3">Latar Gambar</option>
-    </select>
-  </div>
+  <div class="pemain" id="kartuBawah"></div>
+  <button id="undo" class="ikon" hidden aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <div id="popup">
     <div id="pilihMode">
       <h2>Pilih Mode</h2>
       <button id="latihan">1. Latihan</button>
       <button id="lawanBot">2. Lawan Bot</button>
+      <select id="latar">
+      <option value="0">Latar Biru</option>
+      <option value="1">Latar Malam</option>
+      <option value="2">Latar Kayu</option>
+      <option value="3">Latar Gambar</option>
+    </select>
     </div>
     <div id="pilihLevel" hidden>
       <h2>Level Bot</h2>
@@ -203,6 +215,7 @@
       if (game.isDraw()) teks = 'Seri!';
       if (game.isCheckmate()) teks = 'SKAKMAT! ' + giliran + ' kalah';
       document.getElementById('status').textContent = teks;
+      kartu();
     }
 
     // ===== BAGIAN TANDA (JEJAK & SKAK) =====
@@ -306,6 +319,9 @@
         void kotak.offsetWidth;
         kotak.classList.add('dimakan');
       }
+      // lawan bot: tampil setelah bot membalas. latihan: setelah tiap langkah
+      $('undo').hidden = modeBot() &&
+        !(game.turn() === $('warna').value && game.history().length > 1);
       jadwalkanBot();
     }
 
@@ -380,12 +396,14 @@
     const $ = id => document.getElementById(id);
     let waktuBot = null;
     let terbalik = false;
+    let mundur = false; // sedang memutar animasi undo
+    let putaran = 0;    // naik tiap permainan dibersihkan
     let mode = 'latihan';
     let level = 2;
 
     const modeBot = () => mode === 'bot';
     const giliranPemain = () =>
-      !game.isGameOver() && (!modeBot() || game.turn() === $('warna').value);
+      !mundur && !game.isGameOver() && (!modeBot() || game.turn() === $('warna').value);
 
     function cobaJalan(dari, ke, animasi) {
       const promo = game.moves({ square: dari, verbose: true })
@@ -465,6 +483,9 @@
 
     function bersihkan() {
       clearTimeout(waktuBot);
+      putaran++;
+      mundur = false;
+      $('undo').hidden = true;
       asal = null;
       if (tarik) turunkan();
       hapusTanda();
@@ -569,19 +590,45 @@
       };
     });
     $('menu').onclick = () => { bersihkan(); tampilPopup(false); };
-    $('balik').onclick = () => aturArah(!terbalik);
-    $('undo').onclick = () => {
-      bersihkan();
-      game.undo();
-      // lawan bot: mundur sampai giliran pemain lagi
-      if (modeBot() && game.turn() !== $('warna').value) game.undo();
+    // mundurkan satu langkah sambil menggeser bidaknya
+    function mundurSatu() {
+      const m = game.undo();
+      if (!m) return;
       gambar();
-      jadwalkanBot();
+      geser(m.to, m.from);
+      const r = m.from[1];
+      if (m.flags.includes('k')) geser('f' + r, 'h' + r);
+      if (m.flags.includes('q')) geser('d' + r, 'a' + r);
+    }
+
+    $('undo').onclick = async () => {
+      bersihkan();
+      mundur = true;
+      const nomor = putaran;
+      const jumlah = modeBot() ? 2 : 1; // lawan bot: langkah bot lalu langkahmu
+      for (let i = 0; i < jumlah; i++) {
+        mundurSatu();
+        await new Promise(lanjut => setTimeout(lanjut, 230));
+        if (nomor !== putaran) return;
+      }
+      mundur = false;
     };
+
+    function kartu() {
+      const isi = warna => {
+        if (!modeBot()) return warna === 'w' ? '⚪ Putih' : '⚫ Hitam';
+        if (warna === $('warna').value) return '🙂 Kamu';
+        return '🤖 Bot ' + { 0: 'Mudah', 2: 'Sedang', 3: 'Sulit' }[level];
+      };
+      for (const [id, warna] of [['kartuAtas', terbalik ? 'w' : 'b'], ['kartuBawah', terbalik ? 'b' : 'w']]) {
+        $(id).textContent = isi(warna);
+        $(id).classList.toggle('aktif', game.turn() === warna);
+      }
+    }
 
     // ===== BAGIAN LATAR =====
     const daftarLatar = [
-      ['#ffffff', 'black'],
+      ['#10202f', 'white'],
       ['linear-gradient(160deg, #1e293b, #0f172a)', 'white'],
       ['linear-gradient(160deg, #5c3a21, #2b1a0f)', '#f0d9b5'],
       ["#222 url('latar.jpg') center / cover", 'white']
