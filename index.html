@@ -71,21 +71,15 @@
     }
     #koinLayar { position: fixed; inset: 0; z-index: 30; }
     #koinLayar[hidden] { display: none; }
-    #koin { position: absolute; width: 90px; height: 90px; perspective: 600px; }
+    #koin { position: absolute; width: 120px; height: 120px; perspective: 600px; }
     #koinPutar { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; }
     .sisi {
-      position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%;
-      display: flex; justify-content: center; align-items: center;
-      font-weight: bold; font-size: 18px; border: 5px solid #d4a017;
+      position: absolute; inset: 0; border-radius: 50%;
       backface-visibility: hidden; -webkit-backface-visibility: hidden;
       box-shadow: 0 8px 14px rgba(0,0,0,0.5);
     }
-    .sisi.putih { background: #fff; color: #222; }
-    .sisi.hitam { background: #222; color: #fff; transform: rotateY(180deg); }
-    /* Koin Kuda */
-    .sisi { align-items: flex-end; padding-bottom: 9px; font-size: 13px; }
-    .sisi.putih { background: url('https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/staunty/wN.svg') center 6px / 55% no-repeat, radial-gradient(circle, #fff, #c9ced6); color: #222; }
-    .sisi.hitam { background: url('https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/staunty/bN.svg') center 6px / 55% no-repeat, radial-gradient(circle, #ffe9a8, #b8860b); color: #111; }
+    .sisi svg { display: block; }
+    .sisi.hitam { transform: rotateY(180deg); }
   </style>
 </head>
 <body>
@@ -127,8 +121,28 @@
   <div id="koinLayar" hidden>
     <div id="koin">
       <div id="koinPutar">
-        <div class="sisi putih">PUTIH</div>
-        <div class="sisi hitam">HITAM</div>
+        <div class="sisi putih"><svg viewBox="0 0 200 200" width="100%" height="100%">
+  <defs><linearGradient id="perak" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#d5dae1"/><stop offset="1" stop-color="#7b838f"/>
+  </linearGradient></defs>
+  <circle cx="100" cy="100" r="98" fill="url(#perak)"/>
+  <circle cx="100" cy="100" r="93" fill="none" stroke="#7b838f" stroke-width="8" stroke-dasharray="3 3"/>
+  <circle cx="100" cy="100" r="82" fill="url(#perak)" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="100" cy="100" r="72" fill="none" stroke="#2b2f36" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 11"/>
+  <path transform="translate(14 6) scale(0.86)" d="M56 112 L48 58 L77 82 L100 44 L123 82 L152 58 L144 112 Z M58 119 H142 V130 H58 Z" fill="#2b2f36" stroke="#2b2f36" stroke-width="3" stroke-linejoin="round"/>
+  <text x="100" y="153" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="23" letter-spacing="1" fill="#2b2f36">PUTIH</text>
+</svg></div>
+        <div class="sisi hitam"><svg viewBox="0 0 200 200" width="100%" height="100%">
+  <defs><linearGradient id="emas" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffe9a0"/><stop offset="0.5" stop-color="#d9a520"/><stop offset="1" stop-color="#7a5200"/>
+  </linearGradient></defs>
+  <circle cx="100" cy="100" r="98" fill="url(#emas)"/>
+  <circle cx="100" cy="100" r="93" fill="none" stroke="#7a5200" stroke-width="8" stroke-dasharray="3 3"/>
+  <circle cx="100" cy="100" r="82" fill="url(#emas)" stroke="#ffe9a0" stroke-width="4"/>
+  <circle cx="100" cy="100" r="72" fill="none" stroke="#241700" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 11"/>
+  <path transform="translate(14 6) scale(0.86)" d="M56 112 L48 58 L77 82 L100 44 L123 82 L152 58 L144 112 Z M58 119 H142 V130 H58 Z" fill="#241700" stroke="#241700" stroke-width="3" stroke-linejoin="round"/>
+  <text x="100" y="153" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="23" letter-spacing="1" fill="#241700">HITAM</text>
+</svg></div>
       </div>
     </div>
   </div>
@@ -497,7 +511,7 @@
     // titik tengah sebuah elemen, dikurangi setengah ukuran koin
     function posisiKoin(elemen) {
       const k = elemen.getBoundingClientRect();
-      return `translate(${k.left + k.width / 2 - 45}px, ${k.top + k.height / 2 - 45}px)`;
+      return `translate(${k.left + k.width / 2 - 60}px, ${k.top + k.height / 2 - 60}px)`;
     }
 
     // warna diterima dari luar supaya bisa dipakai lagi untuk online
@@ -513,7 +527,7 @@
 
       const koin = $('koin');
       const tengah = posisiKoin(papan);
-      const bawah = `translate(${window.innerWidth / 2 - 45}px, ${window.innerHeight}px)`;
+      const bawah = `translate(${window.innerWidth / 2 - 60}px, ${window.innerHeight}px)`;
 
       // dilempar dari bawah, melambung, lalu jatuh ke tengah papan
       const lempar = koin.animate([
