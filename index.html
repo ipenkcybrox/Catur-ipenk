@@ -913,54 +913,82 @@
     };
 
     gambar();
-    
-        // ===== POPUP HASIL PERMAINAN =====
+        // ===== POPUP HASIL + PELAJARI STRATEGI =====
     const gayaHasil = document.createElement('style');
     gayaHasil.textContent = `
-      #hasil { position: fixed; inset: 0; z-index: 25; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.7); }
-      #hasil[hidden] { display: none; }
-      #hasil div { display: flex; flex-direction: column; gap: 8px; width: 240px; padding: 20px; border-radius: 16px; background: white; color: #10202f; }
-      #hasil h2, #hasil p { margin: 0; }
-      #hasil button { margin: 0; padding: 14px; font-size: 17px; }
+      #hasil, #pelajari { position: fixed; inset: 0; z-index: 25; display: flex; justify-content: center; align-items: center; color: white; }
+      #hasil { background: rgba(5,12,22,0.6); }
+      #pelajari { z-index: 26; background: #0f1e2e; flex-direction: column; gap: 12px; padding: 8px; }
+      #hasil[hidden], #pelajari[hidden] { display: none; }
+      #hasil button, #pelajari button { margin: 0; border: none; color: white; font-weight: bold; }
+      .kartuHasil { position: relative; width: min(340px, 90vw); max-height: 94dvh; overflow-y: auto; padding: 18px 16px; box-sizing: border-box; border-radius: 18px; background: #1f3e5a; }
+      #hasil .tutup { position: absolute; top: 8px; right: 8px; background: none; font-size: 24px; }
+      #judulHasil { margin: 6px 24px 2px; font-size: 27px; }
+      #alasanHasil { margin: 0; font-weight: bold; }
+      #ikonRaja img { width: 56px; height: 56px; margin-top: 8px; }
+      #ikonRaja img.tumbang { transform: rotate(70deg); }
+      .duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 12px 0; padding: 16px 0; border-top: 1px solid #4a5f73; border-bottom: 1px solid #4a5f73; font-weight: bold; }
+      .avatar { width: 68px; height: 68px; margin: 0 auto 8px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 38px; }
+      #hasil #bukaPelajari { width: 100%; padding: 16px; border-radius: 14px; font-size: 17px; background: #9cc8ff; color: #10202f; }
+      .baris { display: flex; gap: 8px; margin-top: 16px; }
+      .baris button { flex: 1; padding: 13px 6px; border-radius: 28px; background: #164a70; }
+      #hasil #bagikan { flex: 0 0 48px; }
+      #papanUlang { display: grid; grid-template-columns: repeat(8, 1fr); width: min(96vw, 480px, calc(100dvh - 230px)); }
+      #papanUlang img { width: 100%; height: 100%; }
+      #langkahUlang { font-size: 18px; font-weight: bold; }
+      #pelajari .baris { width: min(96vw, 480px); margin: 0; }
     `;
     document.head.appendChild(gayaHasil);
 
-    const hasil = document.createElement('div');
-    hasil.id = 'hasil';
-    hasil.hidden = true;
-    hasil.innerHTML = `<div>
-      <h2 id="judulHasil"></h2>
-      <p id="alasanHasil"></p>
-      <button id="mainLagi">Main Lagi</button>
-      <button id="keMenu">Menu</button>
-      <button id="lihatPapan">Lihat Papan</button>
-    </div>`;
-    document.body.appendChild(hasil);
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="hasil" hidden><div class="kartuHasil">
+        <button class="tutup" aria-label="Tutup">✕</button>
+        <h2 id="judulHasil"></h2><p id="alasanHasil"></p><div id="ikonRaja"></div>
+        <div class="duel" id="duel"></div>
+        <button id="bukaPelajari">🔍 Pelajari Strategi</button>
+        <div class="baris"><button id="bagikan" aria-label="Bagikan">🔗</button><button id="mainLagi">Main Ulang</button><button id="baru">Permainan Baru</button></div>
+      </div></div>
+      <div id="pelajari" hidden>
+        <h2>Pelajari Strategi</h2>
+        <div id="papanUlang"></div>
+        <div id="langkahUlang"></div>
+        <div class="baris"><button data-ke="awal">⏮</button><button data-ke="-1">◀</button><button data-ke="1">▶</button><button data-ke="akhir">⏭</button></div>
+        <div class="baris"><button id="tutupPelajari">Kembali</button></div>
+      </div>`);
 
     function bacaHasil() {
-      const nama = w => w === 'w' ? 'Putih' : 'Hitam';
       const lawan = w => w === 'w' ? 'b' : 'w';
-      const menang = (w, alasan) => ({
-        judul: !modeBot() ? `🏆 ${nama(w)} menang`
-          : w === $('warna').value ? '🏆 Kamu menang!' : '💀 Kamu kalah',
-        alasan
-      });
-      const seri = alasan => ({ judul: '🤝 Seri', alasan });
-
-      if (habis === 'Remis!') return seri('Kedua pihak sepakat remis');
-      if (habis && habis.length > 1) {
-        const kalah = habis.startsWith('Putih') ? 'w' : 'b';
-        return menang(lawan(kalah), habis);
-      }
+      const menang = (w, alasan) => ({ pemenang: w, alasan });
+      const seri = alasan => ({ pemenang: null, alasan });
+      if (habis === 'Remis!') return seri('dengan kesepakatan remis');
+      if (habis && habis.length > 1) return menang(habis.startsWith('Putih') ? 'b' : 'w', 'karena lawan menyerah');
       if (habis) {
         const w = lawan(habis);
         const cumaRaja = game.board().flat().filter(b => b && b.color === w).length === 1;
-        return cumaRaja ? seri('Waktu habis, lawan tinggal raja') : menang(w, 'Waktu habis');
+        return cumaRaja ? seri('waktu habis, lawan tinggal raja') : menang(w, 'karena waktu habis');
       }
-      if (game.isCheckmate()) return menang(lawan(game.turn()), 'Skakmat');
-      if (game.isStalemate()) return seri('Pat: tidak ada langkah sah');
-      if (game.isDraw()) return seri('Posisi seri menurut aturan');
+      if (game.isCheckmate()) return menang(lawan(game.turn()), 'dengan skakmat');
+      if (game.isStalemate()) return seri('karena pat');
+      if (game.isDraw()) return seri('menurut aturan seri');
       return null;
+    }
+
+    function isiHasil({ pemenang, alasan }) {
+      const aku = modeBot() ? $('warna').value : 'w';
+      const musuh = aku === 'w' ? 'b' : 'w';
+      const nama = w => modeBot() ? (w === aku ? 'Kamu' : 'Takdir') : (w === 'w' ? 'Putih' : 'Hitam');
+      const orang = w => `<div><div class="avatar" style="background:${w === aku ? '#3b2a78' : '#5530a8'}">${
+        modeBot() ? (w === aku ? '🤡' : '💀') : `<img src="${sumber}${w}K.svg" width="52" alt="">`}</div>${nama(w)}</div>`;
+
+      $('judulHasil').textContent = pemenang ? nama(pemenang) + ' Menang!' : 'Seri';
+      if (modeBot() && pemenang === musuh) $('judulHasil').textContent = 'Kamu Kalah';
+      $('judulHasil').style.color = !pemenang ? '#ddd' : modeBot() && pemenang === musuh ? '#ff6b5e' : '#4cd964';
+      $('alasanHasil').textContent = alasan;
+      $('ikonRaja').innerHTML = pemenang
+        ? `<img class="tumbang" src="${sumber}${pemenang === 'w' ? 'b' : 'w'}K.svg" alt="">`
+        : `<img src="${sumber}wK.svg" alt=""><img src="${sumber}bK.svg" alt="">`;
+      const lama = mulai ? '⏱ ' + format((selesai || Date.now()) - mulai) : Math.ceil(game.history().length / 2) + ' langkah';
+      $('duel').innerHTML = `${orang(aku)}<div>${lama}<br>vs</div>${orang(musuh)}`;
     }
 
     let kunciHasil = '';
@@ -968,26 +996,66 @@
     tampilJam = () => {
       jamSebelumHasil();
       const h = bacaHasil();
-      const kunci = h ? h.judul + h.alasan : '';
+      const kunci = h ? h.pemenang + h.alasan : '';
       if (kunci === kunciHasil) return;
       kunciHasil = kunci;
-      hasil.hidden = true;
+      $('hasil').hidden = true;
       if (!h) return;
       setTimeout(() => {
         if (kunciHasil !== kunci || !$('popup').hidden) return;
-        $('judulHasil').textContent = h.judul;
-        $('alasanHasil').textContent = h.alasan;
-        hasil.hidden = false;
-      }, 700); // tunggu bidak mendarat dulu
+        isiHasil(h);
+        $('hasil').hidden = false;
+      }, 700);
     };
 
-    $('mainLagi').onclick = () => {
-      hasil.hidden = true;
-      if (modeBot()) animasiKoin(Math.random() < 0.5 ? 'w' : 'b');
-      else mulaiBaru();
+    // tayangan ulang: papan terpisah, bidak tidak bisa dipindah
+    let posisi = 0;
+    function tampilUlang() {
+      const h = game.history({ verbose: true });
+      const m = h[posisi - 1];
+      const fen = m ? m.after : (h[0] ? h[0].before : game.fen());
+      const isi = fen.split(' ')[0].replaceAll('/', '')
+        .replace(/\d/g, n => '.'.repeat(n)).split('');
+      const kotak = isi.map((b, i) => {
+        const alamat = huruf[i % 8] + (8 - Math.floor(i / 8));
+        const warna = (Math.floor(i / 8) + i % 8) % 2 ? 'gelap' : 'terang';
+        const jejak = m && (alamat === m.from || alamat === m.to) ? ' jejak' : '';
+        const img = b === '.' ? '' : `<img src="${sumber}${b === b.toUpperCase() ? 'w' : 'b'}${b.toUpperCase()}.svg" alt="">`;
+        return `<div class="kotak ${warna}${jejak}">${img}</div>`;
+      });
+      if (terbalik) kotak.reverse();
+      $('papanUlang').innerHTML = kotak.join('');
+      $('langkahUlang').textContent = m
+        ? `${Math.ceil(posisi / 2)}${m.color === 'w' ? '.' : '...'} ${m.san}  (${posisi}/${h.length})`
+        : 'Posisi awal';
+    }
+
+    $('bukaPelajari').onclick = () => {
+      posisi = 0;
+      tampilUlang();
+      $('hasil').hidden = true;
+      $('pelajari').hidden = false;
     };
-    $('keMenu').onclick = () => { hasil.hidden = true; $('menu').click(); };
-    $('lihatPapan').onclick = () => { hasil.hidden = true; };
+    $('tutupPelajari').onclick = () => { $('pelajari').hidden = true; $('hasil').hidden = false; };
+    document.querySelectorAll('[data-ke]').forEach(t => {
+      t.onclick = () => {
+        const akhir = game.history().length;
+        const ke = t.dataset.ke;
+        posisi = ke === 'awal' ? 0 : ke === 'akhir' ? akhir
+          : Math.min(akhir, Math.max(0, posisi + Number(ke)));
+        tampilUlang();
+      };
+    });
+
+    document.querySelector('#hasil .tutup').onclick = () => { $('hasil').hidden = true; };
+    $('status').onclick = () => { if (bacaHasil()) $('hasil').hidden = false; }; // buka lagi
+    $('mainLagi').onclick = () => { $('hasil').hidden = true; mulaiBaru(); };
+    $('baru').onclick = () => { $('hasil').hidden = true; $('menu').click(); };
+    $('bagikan').onclick = () => {
+      const teks = `Catur Bareng Ipenk: ${$('judulHasil').textContent} ${$('alasanHasil').textContent}\n${game.pgn()}`;
+      if (navigator.share) navigator.share({ text: teks }).catch(() => {});
+      else navigator.clipboard.writeText(teks).then(() => alert('Hasil disalin'));
+    };
   </script>
 </body>
 </html>
