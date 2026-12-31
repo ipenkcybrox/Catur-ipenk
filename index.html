@@ -1228,7 +1228,7 @@
       document.querySelectorAll('img').forEach(img => {
         const nama = img.src.split('/').pop().replace('.svg', '');
         if (img.src.startsWith(sumber) && buatanku.includes(nama)) {
-          img.src = './' + nama + '.png';
+          img.src = './' + nama + '.png?=v2';
         }
       });
     }
