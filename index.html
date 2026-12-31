@@ -1222,13 +1222,13 @@
       batal.onclick = () => { $('promosi').hidden = true; };
     };
         // ===== BIDAK BUATAN SENDIRI =====
-    const buatanku = ['wP','bP']; // isi nama bidak yang sudah diupload
+    const buatanku = ['wP','bP','wQ','bQ']; // isi nama bidak yang sudah diupload
 
     function pakaiBuatanku() {
       document.querySelectorAll('img').forEach(img => {
         const nama = img.src.split('/').pop().replace('.svg', '');
         if (img.src.startsWith(sumber) && buatanku.includes(nama)) {
-          img.src = './' + nama + '.png?=v4';
+          img.src = './' + nama + '.png?=v5';
         }
       });
     }
