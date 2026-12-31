@@ -1221,6 +1221,21 @@
       cobaAsli(dari, ke, animasi);
       batal.onclick = () => { $('promosi').hidden = true; };
     };
+        // ===== BIDAK BUATAN SENDIRI =====
+    const buatanku = ['wP']; // isi nama bidak yang sudah diupload
+
+    function pakaiBuatanku() {
+      document.querySelectorAll('img').forEach(img => {
+        const nama = img.src.split('/').pop().replace('.svg', '');
+        if (img.src.startsWith(sumber) && buatanku.includes(nama)) {
+          img.src = './' + nama + '.png';
+        }
+      });
+    }
+
+    new MutationObserver(pakaiBuatanku)
+      .observe(document.body, { childList: true, subtree: true });
+    pakaiBuatanku();
   </script>
 </body>
 </html>
