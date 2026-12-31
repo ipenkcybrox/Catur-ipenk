@@ -1182,8 +1182,26 @@
       jalan(l.slice(0, 2), l.slice(2, 4), true, l[4] || 'q');
     };
 
-    // kalau Stockfish gagal dimuat, pakai bot lama
+    // kalau Stockfish gagal dimuat, pakai bot lama 
     mesin.onerror = () => { jadwalkanBot = botLama; jadwalkanBot(); };
+        // ===== PERBAIKAN LANJUTKAN + UNDO =====
+    const menuAsli = $('menu').onclick;
+    $('menu').onclick = () => {
+      menuAsli();
+      $('lanjut').hidden = !(!selesai && (mulai || game.history().length));
+    };
+
+    const simpananAwal = bacaSimpanan();
+    $('lanjut').hidden = !(simpananAwal && !simpananAwal.selesai &&
+      (simpananAwal.mulai || /\d\./.test(simpananAwal.pgn)));
+
+    const lanjutAsli = $('lanjut').onclick;
+    $('lanjut').onclick = () => {
+      lanjutAsli();
+      $('undo').hidden = modeBot()
+        ? !(game.turn() === $('warna').value && game.history().length > 1)
+        : !game.history().length;
+    };
   </script>
 </body>
 </html>
