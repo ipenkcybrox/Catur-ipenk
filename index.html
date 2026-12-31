@@ -1202,6 +1202,25 @@
         ? !(game.turn() === $('warna').value && game.history().length > 1)
         : !game.history().length;
     };
+        // ===== PROMOSI PAKAI GAMBAR + BATAL =====
+    const batal = document.createElement('button');
+    batal.textContent = '✕ Batal';
+    $('promosi').appendChild(batal);
+    $('promosi').style.flexWrap = 'wrap';
+    $('promosi').style.alignContent = 'center';
+    batal.style.cssText = 'flex-basis:120px; margin-top:12px;';
+
+    const cobaAsli = cobaJalan;
+    cobaJalan = (dari, ke, animasi) => {
+      const warna = game.get(dari).color; // 'w' atau 'b'
+      $('promosi').querySelectorAll('[data-p]').forEach(t => {
+        t.innerHTML = `<img src="${sumber}${warna}${t.dataset.p.toUpperCase()}.svg"
+          width="56" height="56" alt="${t.dataset.p}" style="display:block">`;
+        t.style.background = '#f0d9b5';
+      });
+      cobaAsli(dari, ke, animasi);
+      batal.onclick = () => { $('promosi').hidden = true; };
+    };
   </script>
 </body>
 </html>
